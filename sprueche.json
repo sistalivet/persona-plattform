@@ -22,7 +22,7 @@
  {
   "text": "Es ist die wichtigste Kunst des Lehrers, die Freude am Schaffen und am Erkennen zu erwecken.",
   "autor": "Albert Einstein",
-  "quelle": "Lehrer und Schüler. Eine Ansprache an Kinder\", in: Carl Seelig (Hrsg.): \"Albert Einstein. Mein Weltbild\", Ullstein-Verlag, Ulm 2005, ISBN 3548367283, Seite 29"
+  "quelle": "Lehrer und Schüler. Eine Ansprache an Kinder, in: Carl Seelig (Hrsg.): Albert Einstein. Mein Weltbild, Ullstein-Verlag, Ulm 2005, ISBN 3548367283, Seite 29"
  },
  {
   "text": "Der Mensch muss das Gute und Grosse wollen! Das Uebrige hängt vom Schicksal ab.",
@@ -98,6 +98,11 @@
   "text": "Es ist schön, zu denken, daß so viele Menschen heilig sind in den Augen derer, die sie lieben.",
   "autor": "Christian Morgenstern",
   "quelle": "Psychologisches 1897. In: Stufen (1922), S. 177"
+ },
+ {
+  "text": "Wie ist jede – aber auch jede – Sprache schön, wenn in ihr nicht nur geschwätzt, sondern gesagt wird!",
+  "autor": "Christian Morgenstern",
+  "quelle": "Sprache 1909. In: Stufen (1922), S. 106"
  },
  {
   "text": "Vergangen sei vergangen // Und Zukunft ewig fern; // In Gegenwart gefangen // Verweilt die Liebe gern.",
@@ -190,6 +195,11 @@
   "quelle": "Also sprach Zarathustra, Zarathustras Vorrede (5)"
  },
  {
+  "text": "Wahrlich, der Sonne gleich liebe ich das Leben und alle tiefen Meere. Und dies heißt mir Erkenntnis: alles Tiefe soll hinauf – zu meiner Höhe!",
+  "autor": "Friedrich Nietzsche",
+  "quelle": "Also sprach Zarathustra, 2. Teil; Von der unbefleckten Erkenntnis"
+ },
+ {
   "text": "Der eine sucht einen Geburtshelfer für seine Gedanken, der andre einen, dem er helfen kann: so entsteht ein gutes Gespräch.",
   "autor": "Friedrich Nietzsche",
   "quelle": "Jenseits von Gut und Böse, Aph. 136"
@@ -198,6 +208,11 @@
   "text": "Reife des Mannes: das heißt den Ernst wiedergefunden haben, den man als Kind hatte, beim Spiel.",
   "autor": "Friedrich Nietzsche",
   "quelle": "Jenseits von Gut und Böse, Aph. 94"
+ },
+ {
+  "text": "Ist das Leben nicht hundert Mal zu kurz, sich in ihm — zu langweilen?",
+  "autor": "Friedrich Nietzsche",
+  "quelle": "Jenseits von Gut und Böse, Aph. 227 (KGW VI 2, 169)"
  },
  {
   "text": "Am Abend wird man klug // Für den vergangenen Tag, // Doch niemals klug genug // Für den, der kommen mag.",
@@ -238,6 +253,11 @@
   "text": "Freude heißt die starke Feder // in der ewigen Natur. // Freude, Freude treibt die Räder // in der großen Weltenuhr.",
   "autor": "Friedrich Schiller",
   "quelle": "An die Freude (1785), Verse 37-40, S. 3"
+ },
+ {
+  "text": "Seid umschlungen, Millionen! // Diesen Kuß der ganzen Welt! // Brüder – überm Sternenzelt // muß ein lieber Vater wohnen.",
+  "autor": "Friedrich Schiller",
+  "quelle": "An die Freude (1785), Verse 9-12, S. 1"
  },
  {
   "text": "Dreifach ist der Schritt der Zeit: // Zögernd kommt die Zukunft hergezogen, // Pfeilschnell ist das Jetzt entflogen, // Ewig still steht die Vergangenheit.",
@@ -288,6 +308,11 @@
   "text": "Soll ich darum das Veilchen unter die Füße treten, weil ich die Rose nicht erlangen kann?",
   "autor": "Friedrich Schiller",
   "quelle": "Der Spaziergang unter den Linden, Edwin"
+ },
+ {
+  "text": "Suchst du das Höchste, das Größte? Die Pflanze kann es dich lehren. Was sie willenlos ist, sei du es wollend – das ist's!",
+  "autor": "Friedrich Schiller",
+  "quelle": "Das Höchste"
  },
  {
   "text": "Der bloß niedergeworfene Feind kann wieder aufstehen, aber der versöhnte ist wahrhaft überwunden.",
@@ -352,7 +377,7 @@
  {
   "text": "Es blitzt ein Tropfen Morgentau im Strahl des Sonnenlichts; ein Tag kann eine Perle sein und ein Jahrhundert nichts.",
   "autor": "Gottfried Keller",
-  "quelle": "Aus dem Gedicht \"Die Zeit"
+  "quelle": "Aus dem Gedicht Die Zeit"
  },
  {
   "text": "O wie lieb ist die Arbeit, wenn man dabei an etwas Liebes zu denken hat und sicher ist, am Sonntag mit ihm zusammen zu sein.",
@@ -415,6 +440,11 @@
   "quelle": "Reisebilder, Die Bäder von Lucca III"
  },
  {
+  "text": "Anfangs wollt ich fast verzagen, // Und ich glaubt', ich trüg' es nie, // Und ich hab' es doch getragen, – // Aber frag mich nur nicht, wie?",
+  "autor": "Heinrich Heine",
+  "quelle": "Buch der Lieder (1827), Junge Leiden, Lieder VIII, S. 47"
+ },
+ {
   "text": "Auf Flügeln des Gesanges, // Herzliebchen, trag' ich dich fort.",
   "autor": "Heinrich Heine",
   "quelle": "Buch der Lieder, Lyrisches Intermezzo IX, Verse 1-2, S. 117"
@@ -445,6 +475,11 @@
   "quelle": "Buch der Freunde (1922), S. 10"
  },
  {
+  "text": "Ein Augenblick ist wenig – ein Blick ist viel.",
+  "autor": "Hugo von Hofmannsthal",
+  "quelle": "Ariadne auf Naxos, Zerbinetta. In: Gesammelte Werke, Band 1, S. Fischer, Berlin 1924, S. 318, books.google.de, auch bei zeno.org"
+ },
+ {
   "text": "Handle so, dass du die Menschheit sowohl in deiner Person, als auch in der Person eines jeden anderen jederzeit zugleich als Zweck, niemals bloß als Mittel brauchest.",
   "autor": "Immanuel Kant",
   "quelle": "Menschheitszweckformel, in: Grundlegung zur Metaphysik der Sitten (1785), BA 67"
@@ -472,7 +507,7 @@
  {
   "text": "Sapere Aude! Habe Mut, dich deines eigenen Verstandes zu bedienen!",
   "autor": "Immanuel Kant",
-  "quelle": "Eingangsmotto der Schrift \"Was ist Aufklärung\" (1784)"
+  "quelle": "Eingangsmotto der Schrift Was ist Aufklärung (1784)"
  },
  {
   "text": "Ich kenne nur eine Sache, die süßer ist, als ein Buch zu machen, nämlich eines zu entwerfen.",
@@ -483,6 +518,11 @@
   "text": "Der Mensch ist nie so schön, als wenn er um Verzeihung bittet oder selber verzeiht.",
   "autor": "Jean Paul",
   "quelle": "Die unsichtbare Loge, 17. Sektor zeno.org"
+ },
+ {
+  "text": "Die Wiederholung ist die Mutter – nicht bloß des Studierens, sondern auch der Bildung.",
+  "autor": "Jean Paul",
+  "quelle": "Levana, 2. Kap., § 7, gutenberg.spiegel.de"
  },
  {
   "text": "Die Erinnerung ist das einzige Paradies, aus welchem wir nicht getrieben werden können.",
@@ -523,6 +563,11 @@
   "text": "Mensch, genieße dein Leben, als müssest morgen du weggehn; Schone dein Leben, als ob ewig du weiletest hier.",
   "autor": "Johann Gottfried Herder",
   "quelle": "Zerstreute Blätter, Erste Sammlung. S. 13. Die Ungewißheit des Lebens"
+ },
+ {
+  "text": "Das Tier taugt zu allem, was es soll, vollkommen – der Mensch zu nichts recht, als was er lernt, liebt und übt.",
+  "autor": "Johann Heinrich Pestalozzi",
+  "quelle": "Der natürliche Schulmeister"
  },
  {
   "text": "Das Wesen der Menschlichkeit entfaltet sich nur in der Ruhe. Ohne sie verliert die Liebe alle Kraft ihrer Wahrheit und ihres Segens.",
@@ -603,6 +648,11 @@
   "text": "Ihr glücklichen Augen, // Was je ihr gesehn, // Es sei wie es wolle, // Es war doch so schön!",
   "autor": "Johann Wolfgang von Goethe",
   "quelle": "Faust. Der Tragödie zweyter Theil (1832), Faust II, Vers 11300 ff. / Lynkeus der Türmer"
+ },
+ {
+  "text": "Ach, was ich weiß, kann jeder wissen – mein Herz habe ich allein.",
+  "autor": "Johann Wolfgang von Goethe",
+  "quelle": "Die Leiden des jungen Werthers (1774), Am 9. Mai 1772"
  },
  {
   "text": "Alles Gescheite ist schon gedacht worden. Man muss nur versuchen, es noch einmal zu denken.",
@@ -707,17 +757,17 @@
  {
   "text": "Es gibt vielerlei Lärme. Aber es gibt nur eine Stille.",
   "autor": "Kurt Tucholsky",
-  "quelle": "Zwei Lärme\", in: \"Die Weltbühne\", 28. Juli 1925, S. 139 textlog.de"
+  "quelle": "Zwei Lärme, in: Die Weltbühne, 28. Juli 1925, S. 139 textlog.de"
  },
  {
   "text": "Den meisten Leuten sollte man in ihr Wappen schreiben: Wann eigentlich, wenn nicht jetzt?",
   "autor": "Kurt Tucholsky",
-  "quelle": "Schnipsel\", in \"Die Weltbühne\", 24. Mai 1932, S. 785"
+  "quelle": "Schnipsel, in Die Weltbühne, 24. Mai 1932, S. 785"
  },
  {
   "text": "Der Leser hats gut: er kann sich seine Schriftsteller aussuchen.",
   "autor": "Kurt Tucholsky",
-  "quelle": "Schnipsel\", in: \"Die Weltbühne\", 3. Februar 1931, S. 185"
+  "quelle": "Schnipsel, in: Die Weltbühne, 3. Februar 1931, S. 185"
  },
  {
   "text": "Das ist schön, mit jemandem schweigen zu können.",
@@ -730,9 +780,14 @@
   "quelle": "Schloß Gripsholm, Reclams Universal-Bibliothek Nr. 18390, Stuttgart 2006, S. 37, Z. 7, 1. Kapitel, 6"
  },
  {
+  "text": "Der eigene Hund macht keinen Lärm – er bellt nur.",
+  "autor": "Kurt Tucholsky",
+  "quelle": "Was machen die Leute da oben eigentlich?, in: Uhu, 1. Juni 1930, S. 89"
+ },
+ {
   "text": "Die Basis jeder gesunden Ordnung ist ein großer Papierkorb.",
   "autor": "Kurt Tucholsky",
-  "quelle": "Das kann man noch gebrauchen -!\", in: \"Neue Leipziger Zeitung\", 19. August 1930"
+  "quelle": "Das kann man noch gebrauchen -!, in: Neue Leipziger Zeitung, 19. August 1930"
  },
  {
   "text": "Der Humor ist keine Gabe des Geistes, er ist eine Gabe des Herzens.",
@@ -805,6 +860,11 @@
   "quelle": "Aphorismen. Aus: Schriften. Bd. 1, Berlin: Paetel. 1893. S. 66"
  },
  {
+  "text": "Der Gedanke an die Vergänglichkeit aller irdischen Dinge ist ein Quell unendlichen Leids – und ein Quell unendlichen Trostes.",
+  "autor": "Marie von Ebner-Eschenbach",
+  "quelle": "Aphorismen. Aus: Schriften. Bd. 1, Berlin: Paetel. 1893. S. 24"
+ },
+ {
   "text": "Die Liebe hat nicht nur Rechte, sie hat auch immer recht.",
   "autor": "Marie von Ebner-Eschenbach",
   "quelle": "Aphorismen. Aus: Schriften. Bd. 1, Berlin: Paetel. 1893. S. 15"
@@ -818,6 +878,11 @@
   "text": "Für das Können gibt es nur einen Beweis: das Tun",
   "autor": "Marie von Ebner-Eschenbach",
   "quelle": "Aphorismen, Reclam Verlag, Stuttgart, 2002, S. 10"
+ },
+ {
+  "text": "Mut des Schwachen, Milde des Starken – beide anbetungswürdig!",
+  "autor": "Marie von Ebner-Eschenbach",
+  "quelle": "Aphorismen. Aus: Schriften. Bd. 1, Berlin: Paetel. 1893. S. 34"
  },
  {
   "text": "Sag etwas, das sich von selbst versteht, zum ersten Mal, und Du bist unsterblich.",
@@ -890,6 +955,11 @@
   "quelle": "Blütenstaub § 97"
  },
  {
+  "text": "Die Philosophie ist eigentlich Heimweh – Trieb überall zu Hause zu sein.",
+  "autor": "Novalis",
+  "quelle": "Das allgemeine Brouillon, Materialien zur Enzyklopädistik 1798/99, Nr. 857"
+ },
+ {
   "text": "Die Tischzeit ist die merkwürdigste Periode des Tages und vielleicht der Zweck, die Blüte des Tages. Das Frühstück ist die Knospe.",
   "autor": "Novalis",
   "quelle": "Fragmente"
@@ -898,6 +968,11 @@
   "text": "Nichts ist dem Geist erreichbarer als das Unendliche.",
   "autor": "Novalis",
   "quelle": "Fragmente"
+ },
+ {
+  "text": "Wenn man einen Riesen sieht, so untersuche man erst den Stand der Sonne – und gebe acht, ob es nicht der Schatten eines Pygmäen ist.",
+  "autor": "Novalis",
+  "quelle": "Neue Fragmente. Noten an den Rand des Lebens. Fragmente über den Menschen, 2214"
  },
  {
   "text": "Die Poesie heilt die Wunden, die der Verstand schlägt.",
@@ -960,6 +1035,11 @@
   "quelle": "Aus den kritischen Büchern der Davidsbündler. I. Studien für das Pianoforte von J. N. Hummel. W. 125. In: Gesammelte Schriften über Musik und Musiker, Erster Band, Georg Wigand's Verlag, Leipzig 1854, S. 12"
  },
  {
+  "text": "Licht senden in die Tiefe des menschlichen Herzens – des Künstlers Beruf!",
+  "autor": "Robert Schumann",
+  "quelle": "Aphoristisches. In: Gesammelte Schriften über Musik und Musiker, Vierter Band, Georg Wigand's Verlag, Leipzig 1854, S. 278"
+ },
+ {
   "text": "Ehre das Alte hoch, bringe aber auch dem Neuen ein warmes Herz entgegen. Gegen dir unbekannte Namen hege kein Vorurtheil.",
   "autor": "Robert Schumann",
   "quelle": "Musikalische Haus- und Lebensregeln, S. 3"
@@ -972,7 +1052,7 @@
  {
   "text": "Es gibt nur ein Mittel, sich wohl zu fühlen: Man muß lernen, mit dem Gegebenen zufrieden zu sein und nicht immer das verlangen, was gerade fehlt.",
   "autor": "Theodor Fontane",
-  "quelle": "Brief an Emilie Fontane, 7. Juli 1887; Quelle: C. Grawe: \"Fontane zum Vergnügen\", 1994, S. 150, ISBN 978-3-15-009317-7"
+  "quelle": "Brief an Emilie Fontane, 7. Juli 1887; Quelle: C. Grawe: Fontane zum Vergnügen, 1994, S. 150, ISBN 978-3-15-009317-7"
  },
  {
   "text": "Solange keine Wolken da sind, freue man sich des himmlischen Lichts.",
@@ -1032,7 +1112,7 @@
  {
   "text": "Welch eine herrliche Gabe ist nicht die Phantasie, und welchen Genuß vermag sie zu gewähren!",
   "autor": "Thomas Mann",
-  "quelle": "Die Bekenntnisse des Hochstaplers Felix Krull. Der Memoiren 1. Teil. [Frankfurt a.M.]: S. Fischer, 1954. S. 17'"
+  "quelle": "Die Bekenntnisse des Hochstaplers Felix Krull. Der Memoiren 1. Teil. [Frankfurt a.M.]: S. Fischer, 1954. S. 17"
  },
  {
   "text": "Der Mensch soll um der Güte und Liebe willen dem Tode keine Herrschaft einräumen über seine Gedanken.",
@@ -1050,9 +1130,19 @@
   "quelle": "Balduin Bählamm, der verhinderte Dichter, Schluß, S. 559"
  },
  {
+  "text": "Das Gute – dieser Satz steht fest – // ist stets das Böse, was man läßt.",
+  "autor": "Wilhelm Busch",
+  "quelle": "Die fromme Helene, 18. Kapitel/Schlußwort"
+ },
+ {
   "text": "Einszweidrei, im Sauseschritt // läuft die Zeit, wir laufen mit.",
   "autor": "Wilhelm Busch",
   "quelle": "Julchen, Eine unruhige Nacht, S. 277"
+ },
+ {
+  "text": "Liebe – sagt man schön und richtig, – // ist ein Ding, was äußerst wichtig.",
+  "autor": "Wilhelm Busch",
+  "quelle": "Julchen, Das Gartenhaus, S. 316"
  },
  {
   "text": "Mit allen Kreaturen bin ich // In schönster Seelenharmonie. // Wir sind verwandt, ich fühl es innig, // Und eben darum lieb ich sie.",

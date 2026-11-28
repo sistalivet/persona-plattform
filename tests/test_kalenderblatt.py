@@ -23,6 +23,24 @@ def test_spruch_wechselt_taeglich():
     assert kalenderblatt.spruch(tag) == kalenderblatt.spruch(tag)
 
 
+def test_witze_sind_vollstaendig_und_wechseln():
+    alle = kalenderblatt.witze()
+    assert len(alle) >= 100, "zu wenige Witze für einen täglichen Wechsel"
+    assert len({w["text"] + w.get("pointe", "") for w in alle}) == len(alle), "ein Witz steht doppelt"
+    for w in alle:
+        ganz = w["text"] + " " + w.get("pointe", "")
+        assert 10 <= len(ganz) <= 320 and "<" not in ganz and "–" not in ganz and "—" not in ganz, w
+    tag = dt.date(2026, 11, 28)
+    folge = [kalenderblatt.witz(tag + dt.timedelta(days=i))["text"] for i in range(60)]
+    assert len(set(folge)) == 60
+
+
+def test_startseite_zeigt_den_witz(P, client, html):
+    r = client.get("/news/", headers=html)
+    if P._blog_entries():
+        assert 'class="witz"' in r.text and "Witz des Tages" in r.text
+
+
 def test_gedenktage_aus_der_ablage(tmp_path):
     tag = dt.date(2026, 11, 28)
     assert kalenderblatt.gedenktage(tmp_path, tag, nachladen=False) is None

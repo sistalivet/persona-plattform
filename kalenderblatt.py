@@ -1,4 +1,4 @@
-"""Kalenderblatt der Startseite (28.11.2026, Wunsch Max): Spruch des Tages, Geburts- und Todestage.
+"""Kalenderblatt der Startseite (28.11.2026, Wunsch Max): Spruch des Tages, Geburts- und Todestage, Witz des Tages.
 
 Spruch des Tages: aus `sprueche.json` neben dieser Datei. Jeder Spruch ist ein wörtliches Zitat mit Fundstelle,
 übernommen aus dem Abschnitt „Zitate mit Quellenangaben" von de.wikiquote.org, nur gemeinfreie Autoren.
@@ -68,6 +68,32 @@ def sprueche() -> list[dict]:
 
 def spruch(tag: dt.date | None = None) -> dict | None:
     alle = sprueche()
+    if not alle:
+        return None
+    return alle[(tag or heute()).toordinal() % len(alle)]
+
+
+# ------------------------------ Witz des Tages ------------------------------
+
+_witze: list[dict] | None = None
+
+
+def witze() -> list[dict]:
+    """Alle Witze aus `witze.json` in fester, gemischter Reihenfolge: je ein `text` und meist eine `pointe`.
+    Überlieferte Scherzfragen und Kalauer ohne Urheber, bewusst harmlos: nichts über Gruppen von Menschen."""
+    global _witze
+    if _witze is None:
+        try:
+            roh = json.loads((HIER / "witze.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            roh = []
+        gut = [w for w in roh if w.get("text")]
+        _witze = sorted(gut, key=lambda w: hashlib.md5(w["text"].encode("utf-8")).hexdigest())
+    return _witze
+
+
+def witz(tag: dt.date | None = None) -> dict | None:
+    alle = witze()
     if not alle:
         return None
     return alle[(tag or heute()).toordinal() % len(alle)]
@@ -195,6 +221,8 @@ if __name__ == "__main__":
     b = holen(t, HIER / "data" / "kalenderblatt")
     s = spruch(t)
     zeilen = [f"Spruch: {s['text']} ({s['autor']}, {s['quelle']})" if s else "Spruch: keiner"]
+    w = witz(t)
+    zeilen.append(f"Witz: {w['text']} {w.get('pointe', '')}" if w else "Witz: keiner")
     for art in ("geboren", "gestorben"):
         zeilen += [f"{art} {k['jahr']}: {k['name']}, {k['rolle']} [{k['aufrufe']}]" for k in b[art]]
     sys.stdout.buffer.write(("\n".join(zeilen) + "\n").encode("utf-8"))

@@ -373,6 +373,9 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:30px;margin:0 0 4px;lett
 .tage li b{font-weight:500;color:var(--faint);font-variant-numeric:tabular-nums}
 .tage li a{color:var(--ink);font-weight:600;text-decoration:none}.tage li a:hover{color:var(--accent-dark)}
 .tage .tq{grid-column:1/-1;font-size:12px;color:var(--faint);margin:0}.tage .tq a{color:inherit}
+.witz{margin:0 0 18px;padding:13px 18px 12px;border:1px dashed var(--line2);border-radius:14px;background:var(--surface)}
+.witz small{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-dark);font-weight:600;margin-bottom:5px}
+.witz p{margin:0;font-size:16px;line-height:1.5}.witz p.wp{font-weight:600;margin-top:3px}
 @media(max-width:620px){.tage{grid-template-columns:1fr}.spruch q{font-size:17px}}
 .nlmini{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nlmini input[type=email]{flex:1 1 220px;padding:9px 12px;border:1px solid var(--line2);border-radius:8px;font-size:15px}
 .nlmini button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer}
@@ -1143,6 +1146,16 @@ def _gedenktage_html() -> str:
     return (f'<div class="tage">{spalten}<p class="tq">Quelle: <a href="{esc(blatt.get("seite", "https://de.wikipedia.org"))}" '
             f'rel="noopener">Wikipedia</a>, Auswahl nach Leserinteresse</p></div>')
 
+def _witz_html() -> str:
+    """Witz des Tages (28.11.2026, Wunsch Max): aus witze.json, täglich ein anderer, unter den Geburts- und Todestagen."""
+    import kalenderblatt
+    w = kalenderblatt.witz()
+    if not w:
+        return ""
+    esc = _htmlmod.escape
+    pointe = f'<p class="wp">{esc(w["pointe"])}</p>' if w.get("pointe") else ""
+    return f'<div class="witz"><small>Witz des Tages</small><p>{esc(w["text"])}</p>{pointe}</div>'
+
 # Die Tests laufen nur lesend: Sie setzen diese Umgebungsvariable, dann holt die Startseite nichts aus dem Netz.
 import os as _os
 _KALENDER_NICHT_HOLEN = bool(_os.environ.get("KALENDERBLATT_NICHT_HOLEN"))
@@ -1169,8 +1182,8 @@ def news_page(request: Request):
     frueher = [e for e in ents if e not in heute]
     # Dreitakt (8.11.2026, Max): die Beitraege mit Video-Avatar stehen oben (neuester zuerst), danach die Meldungen
     heute = [e for e in heute if e.get("video")] + [e for e in heute if not e.get("video")]
-    # Kalenderblatt (28.11.2026, Wunsch Max): Spruch des Tages ganz oben, Geburts- und Todestage unter dem
-    # ersten Beitrag; nur in der deutschen Stammausgabe
+    # Kalenderblatt (28.11.2026, Wunsch Max): Spruch des Tages ganz oben, Geburts- und Todestage und darunter
+    # der Witz des Tages unter dem ersten Beitrag; nur in der deutschen Stammausgabe
     kalender = _LANG.get() == "de"
     inner = ((_spruch_html() if kalender else "")
              + f'<div class="today"><h2>{_t("today_ed")}</h2>'
@@ -1180,7 +1193,7 @@ def news_page(request: Request):
     # Startseite; aeltere Beitraege mit vier Absaetzen bleiben Karten mit Teaser
     inner += _lead_html(heute[0], counts, P)
     if kalender:
-        inner += _gedenktage_html()
+        inner += _gedenktage_html() + _witz_html()
     rest = heute[1:25]   # Dreitakt: bis zu 15 Beitraege am Tag, alle mit Text
     inner += "".join(_lead_html(e, counts, P) for e in rest if _ist_kurz(e))
     karten = [e for e in rest if not _ist_kurz(e)]
