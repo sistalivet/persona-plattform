@@ -14,6 +14,7 @@ Backend und Website von persona-ainews.ch (FastAPI). Läuft auf dem Server als `
 | `persona/redaktion.py` | Kennzahlen, Blog-API der Kette, Profile, Ticker, Score, Medien-Check, Statistik, Ausgaben-Register, Newsroom |
 | `persona/website.py` | Alle Seiten unter `/news` und die statischen Seiten |
 | `auth.py`, `herkunft.py`, `heygen.py`, `suche.py`, `newsletter.py`, `konstruktiv.py`, `grafiken.py`, … | Eigenständige Module und Werkzeuge |
+| `kalenderblatt.py`, `sprueche.json` | Spruch des Tages (belegte Zitate, fest im Repo) und Geburts- und Todestage aus der Wikipedia (je Tag in `data/kalenderblatt/`) für die Startseite |
 | `static/` | HTML der Plattform (Login, Redaktions-App, Landingpages) |
 | `tests/` | Lesende Tests gegen die echten Daten; laufen vor jedem Umschalten |
 | `deploy.sh` | Abruf aus Git, Tests, Neustart, Rückfall |

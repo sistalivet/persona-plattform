@@ -362,6 +362,18 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:30px;margin:0 0 4px;lett
 .herk{margin-top:8px}.herk a{color:var(--accent-dark)}
 .pitch{margin:22px 0 6px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .pitch p{margin:0 0 8px;font-size:15px}.pitch p a{color:var(--accent-dark);text-decoration:none;font-weight:600}.pitch .pitch2{color:var(--muted);font-size:13.5px}
+.spruch{margin:0 0 18px;padding:13px 18px 12px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 12px 12px 0}
+.spruch small{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-dark);font-weight:600;margin-bottom:5px}
+.spruch q{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:19px;line-height:1.4;quotes:"\\201E" "\\201C"}
+.spruch cite{display:block;font-style:normal;color:var(--muted);font-size:13px;margin-top:6px}
+.tage{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;margin:0 0 18px;padding:14px 18px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.tage h3{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-dark);font-weight:600;margin:0 0 7px}
+.tage ul{list-style:none;margin:0 0 6px;padding:0}
+.tage li{display:grid;grid-template-columns:38px 1fr;gap:8px;font-size:14px;line-height:1.4;margin:0 0 6px;color:var(--muted)}
+.tage li b{font-weight:500;color:var(--faint);font-variant-numeric:tabular-nums}
+.tage li a{color:var(--ink);font-weight:600;text-decoration:none}.tage li a:hover{color:var(--accent-dark)}
+.tage .tq{grid-column:1/-1;font-size:12px;color:var(--faint);margin:0}.tage .tq a{color:inherit}
+@media(max-width:620px){.tage{grid-template-columns:1fr}.spruch q{font-size:17px}}
 .nlmini{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nlmini input[type=email]{flex:1 1 220px;padding:9px 12px;border:1px solid var(--line2);border-radius:8px;font-size:15px}
 .nlmini button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer}
 .nlmini .nlc{flex-basis:100%;font-size:12.5px;color:var(--muted)}.nlmini .nlmsg{flex-basis:100%;font-size:13px;color:var(--accent-dark)}
@@ -1093,6 +1105,48 @@ def _datum_lang(tag: str, lang: str) -> str:
         return f"{wt[d.weekday()]}, {d.day}. {mon[d.month - 1]} {d.year}"
     return f"{wt[d.weekday()]}, {mon[d.month - 1]} {d.day}, {d.year}"
 
+def _quelle_kurz(quelle: str, grenze: int = 95) -> str:
+    """Fundstelle für die Zeile unter dem Spruch: ganz, wenn sie kurz ist, sonst bis zum letzten Satzzeichen davor."""
+    if len(quelle) <= grenze:
+        return quelle
+    schnitt = max(quelle.rfind(z, 0, grenze) for z in (". ", ", ", "; ", " ("))
+    return quelle[:schnitt].rstrip(" .,;(") if schnitt > 25 else quelle[:grenze].rsplit(" ", 1)[0]
+
+def _spruch_html() -> str:
+    """Spruch des Tages (28.11.2026, Wunsch Max): ein belegtes Zitat aus sprueche.json, täglich ein anderes."""
+    import kalenderblatt
+    s = kalenderblatt.spruch()
+    if not s:
+        return ""
+    esc = _htmlmod.escape
+    text = esc(s["text"].replace(" // ", " / "))
+    return (f'<div class="spruch"><small>Spruch des Tages</small><q>{text}</q>'
+            f'<cite title="{esc(s["quelle"])}">{esc(s["autor"])} · {esc(_quelle_kurz(s["quelle"]))}</cite></div>')
+
+def _gedenktage_html() -> str:
+    """Geburts- und Todestage des heutigen Tages aus der Wikipedia (28.11.2026, Wunsch Max). Leer, solange
+    die Liste des Tages noch nicht geholt ist; die Seite wartet nie auf Wikipedia."""
+    import kalenderblatt
+    tag = kalenderblatt.heute()
+    blatt = kalenderblatt.gedenktage(DATA / "kalenderblatt", tag, nachladen=not _KALENDER_NICHT_HOLEN)
+    if not blatt:
+        return ""
+    esc = _htmlmod.escape
+    def spalte(titel: str, eintraege: list) -> str:
+        zeilen = "".join(f'<li><b>{int(k["jahr"])}</b><span><a href="{esc(k["url"])}" rel="noopener">{esc(k["name"])}</a>, '
+                         f'{esc(k["rolle"])}</span></li>' for k in eintraege)
+        return f"<div><h3>{esc(titel)}</h3><ul>{zeilen}</ul></div>" if zeilen else ""
+    datum = kalenderblatt.tag_text(tag)
+    spalten = spalte(f"Geboren am {datum}", blatt.get("geboren") or []) + spalte(f"Gestorben am {datum}", blatt.get("gestorben") or [])
+    if not spalten:
+        return ""
+    return (f'<div class="tage">{spalten}<p class="tq">Quelle: <a href="{esc(blatt.get("seite", "https://de.wikipedia.org"))}" '
+            f'rel="noopener">Wikipedia</a>, Auswahl nach Leserinteresse</p></div>')
+
+# Die Tests laufen nur lesend: Sie setzen diese Umgebungsvariable, dann holt die Startseite nichts aus dem Netz.
+import os as _os
+_KALENDER_NICHT_HOLEN = bool(_os.environ.get("KALENDERBLATT_NICHT_HOLEN"))
+
 @app.get("/news")
 @app.get("/news/")
 def news_page(request: Request):
@@ -1115,12 +1169,18 @@ def news_page(request: Request):
     frueher = [e for e in ents if e not in heute]
     # Dreitakt (8.11.2026, Max): die Beitraege mit Video-Avatar stehen oben (neuester zuerst), danach die Meldungen
     heute = [e for e in heute if e.get("video")] + [e for e in heute if not e.get("video")]
-    inner = (f'<div class="today"><h2>{_t("today_ed")}</h2>'
+    # Kalenderblatt (28.11.2026, Wunsch Max): Spruch des Tages ganz oben, Geburts- und Todestage unter dem
+    # ersten Beitrag; nur in der deutschen Stammausgabe
+    kalender = _LANG.get() == "de"
+    inner = ((_spruch_html() if kalender else "")
+             + f'<div class="today"><h2>{_t("today_ed")}</h2>'
              f'<span>{esc(_t("ed_of").format(d=_datum_lang(tag, lang)))} · '
              f'{esc((_t("stories_one") if len(heute) == 1 else _t("stories_n")).format(n=len(heute)))}</span></div>')
     # Kurzformat (3.11.2026, Entscheidung Max): jeder Beitrag des Tages steht mit seinem ganzen Text auf der
     # Startseite; aeltere Beitraege mit vier Absaetzen bleiben Karten mit Teaser
     inner += _lead_html(heute[0], counts, P)
+    if kalender:
+        inner += _gedenktage_html()
     rest = heute[1:25]   # Dreitakt: bis zu 15 Beitraege am Tag, alle mit Text
     inner += "".join(_lead_html(e, counts, P) for e in rest if _ist_kurz(e))
     karten = [e for e in rest if not _ist_kurz(e)]

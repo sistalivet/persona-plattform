@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+os.environ.setdefault("KALENDERBLATT_NICHT_HOLEN", "1")   # Tests bleiben lesend: nichts aus der Wikipedia holen
+
 HIER = Path(__file__).resolve().parent.parent
 if str(HIER) not in sys.path:
     sys.path.insert(0, str(HIER))
