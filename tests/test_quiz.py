@@ -1,64 +1,94 @@
-"""Tagesquiz: Fragen aus Kalenderblatt und Sprüchen. Ohne Netz, mit Wegwerf-Daten."""
+"""Wochenquiz: Prüfungen der Fragen gegen den Beitragstext und die Seiten. Ohne Netz und ohne Modell, mit Wegwerf-Daten."""
 
 import datetime as dt
 import json
 
-import kalenderblatt
 import quiz
 
-TAG = dt.date(2026, 11, 29)
+TEXT = ("Der Gemeinderat von Altenfeld hat am Dienstag den Bau einer neuen Brücke über die Lahn beschlossen. "
+        "Die Kosten liegen bei 12 Millionen Euro, die Arbeiten sollen im März beginnen. Bürgermeisterin Hanna Vogt "
+        "sprach von einem wichtigen Schritt für den Radverkehr.")
+BEITRAEGE = {"b1": {"id": "b1", "titel": "Altenfeld baut eine neue Brücke", "text": TEXT, "tag": "2026-11-24", "ressort": "Regionales"},
+             "b2": {"id": "b2", "titel": "Zweiter Beitrag", "text": "Die Messe in Neustadt zählte 4000 Besucher an drei Tagen.",
+                    "tag": "2026-11-25", "ressort": "Wirtschaft"}}
 
 
-def _tage_anlegen(ordner):
-    """Vier Kalendertage mit je sechs erfundenen Personen, damit es falsche Antworten aus anderen Tagen gibt."""
-    for nr, kennung in enumerate(("11-29", "11-30", "12-01", "12-02")):
-        blatt = {art: [{"jahr": 1700 + 40 * i + nr, "name": f"{art[:3].title()} {kennung} Nr{i}", "rolle": f"Rolle {i}",
-                        "url": f"https://de.wikipedia.org/wiki/P{nr}{i}"} for i in range(6)] for art in ("geboren", "gestorben")}
-        (ordner / f"{kennung}.json").write_text(json.dumps(blatt), encoding="utf-8")
+def _frage(**anders):
+    f = {"beitrag": "b1", "frage": "Wie viel soll die neue Brücke in Altenfeld kosten?",
+         "antworten": ["8 Millionen Euro", "12 Millionen Euro", "20 Millionen Euro", "35 Millionen Euro"], "richtig": 1,
+         "beleg": "Die Kosten liegen bei 12 Millionen Euro, die Arbeiten sollen im März beginnen."}
+    return {**f, **anders}
 
 
-def test_sechs_fragen_mit_genau_einer_richtigen_antwort(tmp_path):
-    _tage_anlegen(tmp_path)
-    fragen = quiz.tagesquiz(tmp_path, TAG)
-    assert len(fragen) == 6
-    assert [f["art"] for f in fragen] == ["wer_geboren", "jahr_geboren", "zitat", "wer_gestorben", "jahr_gestorben", "zitat"]
-    heute = json.loads((tmp_path / "11-29.json").read_text(encoding="utf-8"))
-    for f in fragen:
-        assert len(f["antworten"]) == 4 and len(set(f["antworten"])) == 4, f
-        assert 0 <= f["richtig"] < 4 and f["erklaerung"], f
-        assert "–" not in f["frage"] and "—" not in f["frage"]
-        richtig = f["antworten"][f["richtig"]]
-        falsch = [a for i, a in enumerate(f["antworten"]) if i != f["richtig"]]
-        if f["art"].startswith("wer_"):
-            namen = {k["name"] for k in heute[f["art"][4:]]}
-            assert richtig in namen and not namen & set(falsch), "die falschen Antworten stammen von anderen Tagen"
-        elif f["art"].startswith("jahr_"):
-            person = next(k for k in heute[f["art"][5:]] if k["name"] in f["frage"])
-            assert richtig == str(person["jahr"]) and all(int(a) <= TAG.year for a in falsch)
-        else:
-            spruch = next(s for s in kalenderblatt.sprueche() if s["text"].replace(" // ", " / ") == f["zitat"])
-            assert richtig == spruch["autor"] and spruch["text"] != kalenderblatt.spruch(TAG)["text"]
-    personen = [f["frage"] + f["antworten"][f["richtig"]] for f in fragen]
-    assert len(set(personen)) == 6, "keine Person und kein Satz doppelt"
+def test_eine_saubere_frage_besteht():
+    gut, gruende = quiz.mechanisch_pruefen([_frage()], BEITRAEGE)
+    assert not gruende and len(gut) == 1
+    assert gut[0]["beitrag"] == {"id": "b1", "titel": "Altenfeld baut eine neue Brücke", "tag": "2026-11-24", "ressort": "Regionales"}
+    assert gut[0]["antworten"][gut[0]["richtig"]] == "12 Millionen Euro"
 
 
-def test_dasselbe_datum_gibt_dasselbe_quiz(tmp_path):
-    _tage_anlegen(tmp_path)
-    assert quiz.tagesquiz(tmp_path, TAG) == quiz.tagesquiz(tmp_path, dt.date(2027, 11, 29))
-    assert quiz.tagesquiz(tmp_path, TAG) != quiz.tagesquiz(tmp_path, dt.date(2026, 11, 30))
+def test_fragen_ohne_halt_im_text_fallen_weg():
+    faelle = {"Beitrag unbekannt": _frage(beitrag="gibt-es-nicht"),
+              "Beleg steht nicht": _frage(beleg="Die Kosten liegen bei rund zwölf Millionen Euro."),
+              "richtige Antwort steht nicht": _frage(richtig=0),
+              "falsche Antwort kommt": _frage(frage="Wer sprach in Altenfeld von einem wichtigen Schritt?", richtig=0,
+                                              antworten=["Hanna Vogt", "Gemeinderat", "Jonas Reber", "Mira Stoll"],
+                                              beleg="Bürgermeisterin Hanna Vogt sprach von einem wichtigen Schritt für den Radverkehr."),
+              "nicht vier verschiedene": _frage(antworten=["12 Millionen Euro", "12 millionen euro", "20 Millionen Euro", "35 Millionen Euro"]),
+              "überschneiden sich": _frage(antworten=["mehr als 8 Millionen Euro", "12 Millionen Euro", "über 20 Millionen Euro", "35 Millionen Euro"]),
+              "verrät die Antwort": _frage(frage="Kostet die Brücke in Altenfeld wirklich 12 Millionen Euro?"),
+              "ohne Fragezeichen": _frage(frage="Nenne die Kosten der neuen Brücke in Altenfeld.")}
+    for grund, f in faelle.items():
+        gut, gruende = quiz.mechanisch_pruefen([f], BEITRAEGE)
+        assert not gut and grund in gruende[0], (grund, gruende)
+    gut, gruende = quiz.mechanisch_pruefen([_frage(), _frage(frage="Wann sollen die Arbeiten an der Brücke beginnen?")], BEITRAEGE)
+    assert len(gut) == 1 and "zweite Frage" in gruende[0]
 
 
-def test_ohne_kalenderdaten_bleiben_die_zitate(tmp_path):
-    fragen = quiz.tagesquiz(tmp_path / "leer", TAG)
-    assert len(fragen) == 6 and all(f["art"] == "zitat" for f in fragen)
-    assert len({f["zitat"] for f in fragen}) == 6
+def test_gedankenstriche_werden_ersetzt():
+    gut, _ = quiz.mechanisch_pruefen([_frage(frage="Die neue Brücke in Altenfeld – wie viel soll sie kosten?")], BEITRAEGE)
+    assert gut and "–" not in gut[0]["frage"]
 
 
-def test_quizseite_und_zaehler(client, html):
-    r = client.get("/news/quiz/29-november", headers=html)
-    assert r.status_code == 200 and "Tagesquiz: 29. November" in r.text
-    assert r.text.count('class="qfrage"') == 6 and 'window.__post="quiz"' in r.text and 'class="qende"' in r.text
-    assert client.get("/news/quiz", headers=html).status_code == 200
-    assert client.get("/news/quiz/31-februar", headers=html).status_code == 404
-    assert "/quiz/29-februar</loc>" in client.get("/news/sitemap.xml").text
+def test_auswahl_verteilt_ueber_ressorts_und_tage():
+    fragen = [{"frage": f"F{i}", "beitrag": {"id": f"b{i}", "tag": f"2026-11-{21 + i % 3}", "ressort": "Politik" if i < 12 else f"R{i}"}}
+              for i in range(16)]
+    wahl = quiz.auswaehlen(fragen, 8)
+    assert len(wahl) == 8 and [f["beitrag"]["tag"] for f in wahl] == sorted(f["beitrag"]["tag"] for f in wahl)
+    assert sum(f["beitrag"]["ressort"] != "Politik" for f in wahl) == 4, "alle anderen Ressorts kommen vor"
+
+
+def test_kennung_und_zeitraum():
+    assert quiz.kennung(dt.date(2026, 11, 27)) == "2026-w48" and quiz.kennung(dt.date(2027, 1, 1)) == "2026-w53"
+    assert quiz.zeitraum_text("2026-11-21", "2026-11-27") == "21. bis 27. November"
+    assert quiz.zeitraum_text("2026-11-28", "2026-12-04") == "28. November bis 4. Dezember"
+
+
+def _ablegen(ordner, kennung, von, bis):
+    gut, _ = quiz.mechanisch_pruefen([_frage()], BEITRAEGE)
+    ordner.mkdir(exist_ok=True)
+    (ordner / f"{kennung}.json").write_text(json.dumps({"kennung": kennung, "von": von, "bis": bis, "fragen": gut}), encoding="utf-8")
+
+
+def test_seiten_des_wochenquiz(client, html, tmp_path, monkeypatch):
+    monkeypatch.setattr(quiz, "ORDNER", tmp_path / "quiz")
+    leer = client.get("/news/quiz", headers=html)
+    assert leer.status_code == 200 and "erscheint am Samstag" in leer.text and 'class="qfrage"' not in leer.text
+    assert "/quiz</loc>" not in client.get("/news/sitemap.xml").text
+    _ablegen(tmp_path / "quiz", "2026-w47", "2026-11-14", "2026-11-20")
+    _ablegen(tmp_path / "quiz", "2026-w48", "2026-11-21", "2026-11-27")
+    r = client.get("/news/quiz", headers=html)
+    assert r.status_code == 200 and "Nachrichten vom 21. bis 27. November" in r.text
+    assert r.text.count('class="qfrage"') == 1 and 'data-richtig="1"' in r.text and 'window.__post="quiz"' in r.text
+    assert "Im Beitrag steht: „Die Kosten liegen bei 12 Millionen Euro" in r.text and "/quiz/2026-w47" in r.text
+    alt = client.get("/news/quiz/2026-w47", headers=html)
+    assert alt.status_code == 200 and "14. bis 20. November" in alt.text and "Quiz der Folgewoche" in alt.text
+    assert client.get("/news/quiz/2026-w01", headers=html).status_code == 404
+    assert client.get("/news/quiz/..%2Fgeheim", headers=html).status_code == 404
+    um = client.get("/news/quiz/29-november", headers=html, follow_redirects=False)
+    assert um.status_code == 301 and um.headers["location"].endswith("/quiz"), "die Adressen des Tagesquiz führen zum Wochenquiz"
+    karte = client.get("/news/sitemap.xml").text
+    assert "/quiz</loc>" in karte and "/quiz/2026-w48</loc>" in karte and "/quiz/29-februar</loc>" not in karte
+    start = client.get("/news/", headers=html)
+    assert "Wochenquiz · Nachrichten vom 21. bis 27. November" in start.text and "Tagesquiz" not in start.text
     assert client.post("/api/metrics/event", json={"kind": "quiz", "post": "quiz", "value": "viele"}).status_code == 400

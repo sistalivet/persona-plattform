@@ -600,7 +600,7 @@ _NEWS_JS = r"""
   });
   // Teilen (29.11.2026): am Handy der Teilen-Dialog des Geräts, sonst WhatsApp oder Link kopieren. Der geteilte Link
   // trägt utm_source, damit der Zähler sieht, ob Geteiltes Besucher bringt.
-  // Tagesquiz (29.11.2026): Antwort antippen, richtig und falsch zeigen, Erklärung aufdecken, am Ende das Ergebnis.
+  // Wochenquiz (29.11.2026): Antwort antippen, richtig und falsch zeigen, Erklärung aufdecken, am Ende das Ergebnis.
   document.querySelectorAll('.quiz').forEach(function(q){
     var fragen=q.querySelectorAll('.qfrage'), punkte=0, offen=fragen.length;
     fragen.forEach(function(f){
@@ -1291,82 +1291,94 @@ def _kalender_seite(request: Request, tag, heute_seite: bool = False) -> HTMLRes
              + ("" if ist_heute else f'<a href="{P}/kalender">Heute</a>')
              + f'<a href="{_kalender_pfad(P, danach)}">{esc(kalenderblatt.tag_text(danach))} →</a></div>'
              + _spruch_html(P, tag) + liste + _witz_html(P, tag)
-             + f'<div class="qteaser"><small>Tagesquiz</small><p>Sechs Fragen zum {esc(datum)}: Wer wurde geboren, wer ist gestorben, von wem stammt der Satz?</p>'
-               f'<a href="{_quiz_pfad(P, tag)}">Zum Quiz</a></div>'
-             + _pitch_html(P))
+             + _quiz_teaser_html(P) + _pitch_html(P))
     kanon = f"{base}/kalender" if heute_seite else f"{base}/kalender/{kalenderblatt.adresse(tag)}"
     head = f'<link rel="canonical" href="{kanon}"><script>window.__post="kalender";</script>'
     return _news_shell(request, f"{datum}: Geburtstage, Todestage, Spruch und Witz des Tages · {site['name']}", inner,
                        head_extra=head, desc=desc)
 
-def _quiz_pfad(P: str, tag) -> str:
-    import kalenderblatt
-    return f"{P}/quiz/{kalenderblatt.adresse(tag)}"
+def _quiz_pfad(P: str, kennung: str = "") -> str:
+    return f"{P}/quiz/{kennung}" if kennung else f"{P}/quiz"
 
 def _quiz_teaser_html(P: str = "") -> str:
-    """Hinweis auf das Tagesquiz auf der Startseite: die erste Frage als Lockmittel, ohne die Antworten."""
-    import kalenderblatt
+    """Hinweis auf das Wochenquiz (Startseite, Kalenderblatt): die erste Frage als Lockmittel, ohne die Antworten."""
     import quiz
-    fragen = quiz.tagesquiz(DATA / "kalenderblatt")
-    if len(fragen) < 3:
+    if _LANG.get() != "de":
+        return ""
+    q = quiz.neuestes()
+    if not q:
         return ""
     esc = _htmlmod.escape
-    erste = fragen[0]["frage"] + (f" „{fragen[0]['zitat']}“" if fragen[0].get("zitat") else "")
-    return (f'<div class="qteaser"><small>Tagesquiz</small><p>{esc(erste)}</p>'
-            f'<a href="{_quiz_pfad(P, kalenderblatt.heute())}">Mitraten: {len(fragen)} Fragen</a></div>')
+    return (f'<div class="qteaser"><small>Wochenquiz · Nachrichten vom {esc(quiz.zeitraum_text(q["von"], q["bis"]))}</small>'
+            f'<p>{esc(q["fragen"][0]["frage"])}</p>'
+            f'<a href="{_quiz_pfad(P)}">Mitraten: {len(q["fragen"])} Fragen</a></div>')
 
-def _quiz_seite(request: Request, tag, heute_seite: bool = False) -> HTMLResponse:
-    """Tagesquiz (29.11.2026, Wunsch Max): sechs Fragen je Kalendertag aus Kalenderblatt und Sprüchen, unter fester
-    Adresse (/quiz/29-november). Gerechnet wird im Browser, gespeichert wird nur die erreichte Punktzahl als Zählwert."""
-    import kalenderblatt
+def _quiz_seite(request: Request, q: dict | None, neueste: bool = False) -> HTMLResponse:
+    """Wochenquiz (29.11.2026, Wunsch Max: „Fragen zur Aktualität, also zu den Beiträgen“, „ein Quiz pro Woche, also zB am
+    Samstag“). Die Fragen schreibt quiz.py samstags aus den Beiträgen der Woche und prüft sie gegen deren Text; hier wird
+    nur die abgelegte Datei gezeigt. Als Auflösung steht der wörtliche Satz aus dem Beitrag mit Link dorthin.
+    Gerechnet wird im Browser, gespeichert wird nur die erreichte Punktzahl als Zählwert."""
     import quiz
     if _LANG.get() != "de":
         raise HTTPException(404, "Not found.")
     site, P, esc, base = _site(), _prefix(request), _htmlmod.escape, _abs_base(request)
-    datum = kalenderblatt.tag_text(tag)
-    fragen = quiz.tagesquiz(DATA / "kalenderblatt", tag)
-    davor, danach = tag - _dt.timedelta(days=1), tag + _dt.timedelta(days=1)
-    ist_heute = tag == kalenderblatt.heute()
+    zaehler = '<script>window.__post="quiz";</script>'
+    if not q:
+        inner = ('<div class="kalkopf"><h1>Wochenquiz</h1><p>Jeden Samstag Fragen zu den Nachrichten der Woche.</p></div>'
+                 '<div class="empty">Das erste Wochenquiz erscheint am Samstag.</div>' + _pitch_html(P))
+        return _news_shell(request, f"Wochenquiz · {site['name']}", inner, active="quiz",
+                           head_extra=f'<link rel="canonical" href="{base}/quiz">' + zaehler,
+                           desc="Jeden Samstag Fragen zu den Nachrichten der Woche.")
+    fragen, zeit = q["fragen"], quiz.zeitraum_text(q["von"], q["bis"])
+    da = {e["id"] for e in _blog_entries()}          # archivierte Beiträge werden nicht verlinkt
     teile = []
     for nr, f in enumerate(fragen, 1):
-        zusatz = f'<p class="qzu">{esc(f["zusatz"])}</p>' if f.get("zusatz") else ""
-        zitat = f'<blockquote>„{esc(f["zitat"])}“</blockquote>' if f.get("zitat") else ""
+        b = f.get("beitrag") or {}
         knoepfe = "".join(f'<button type="button">{esc(a)}</button>' for a in f["antworten"])
-        mehr = f' <a href="{esc(f["link"])}" rel="noopener">Wikipedia</a>' if f.get("link") else ""
-        teile.append(f'<div class="qfrage" data-richtig="{int(f["richtig"])}"><p class="qnr">Frage {nr} von {len(fragen)}</p>'
-                     f'<h3>{esc(f["frage"])}</h3>{zusatz}{zitat}<div class="qopt">{knoepfe}</div>'
-                     f'<p class="qerk" hidden>{esc(f["erklaerung"])}{mehr}</p></div>')
-    teilen = _teilen_html(_quiz_pfad(P, tag), "", "quiz")
+        ressort = f' · {esc(b["ressort"])}' if b.get("ressort") else ""
+        link = f' <a href="{P}/{esc(b["id"])}">Zum Beitrag: {esc(b.get("titel", ""))}</a>' if b.get("id") in da else ""
+        teile.append(f'<div class="qfrage" data-richtig="{int(f["richtig"])}"><p class="qnr">Frage {nr} von {len(fragen)}{ressort}</p>'
+                     f'<h3>{esc(f["frage"])}</h3><div class="qopt">{knoepfe}</div>'
+                     f'<p class="qerk" hidden>Im Beitrag steht: „{esc(f["beleg"])}“{link}</p></div>')
+    wochen = quiz.alle()
+    stelle = wochen.index(q["kennung"]) if q["kennung"] in wochen else 0
+    davor = wochen[stelle + 1] if stelle + 1 < len(wochen) else ""
+    danach = wochen[stelle - 1] if stelle > 0 else ""
+    nav = "".join([f'<a href="{_quiz_pfad(P, davor)}">← Quiz der Vorwoche</a>' if davor else "",
+                   f'<a href="{_quiz_pfad(P)}">Neuestes Quiz</a>' if danach else "",
+                   f'<a href="{_quiz_pfad(P, danach)}">Quiz der Folgewoche →</a>' if danach else ""])
+    teilen = _teilen_html(_quiz_pfad(P, q["kennung"]), "", "quiz")
     ende = (f'<div class="qende" hidden><p></p>{teilen}<br>'
-            f'<a class="mehr" href="{_quiz_pfad(P, davor)}">Quiz zum {esc(kalenderblatt.tag_text(davor))}</a>'
-            f'<a class="mehr" href="{_kalender_pfad(P, tag)}">Kalenderblatt zum {esc(datum)}</a></div>')
-    quiz_html = (f'<div class="quiz" data-ja="Richtig." data-nein="Leider nein." data-ergebnis="Du hast {{p}} von {{n}} richtig."'
-                 f' data-teiltext="Tagesquiz von Persona AI News zum {esc(datum)}: Ich habe {{p}} von {{n}} richtig. Und du?">'
-                 + "".join(teile) + ende + "</div>") if fragen else '<div class="empty">Das Quiz für diesen Tag wird gerade zusammengestellt.</div>'
-    inner = (f'<div class="kalkopf"><h1>Tagesquiz: {esc(datum)}</h1>'
-             f'<p>{len(fragen)} Fragen zu Geburtstagen, Todestagen und klugen Sätzen{", jeden Tag neu" if ist_heute else ""}. Antippen genügt.</p></div>'
-             f'<div class="kalnav"><a href="{_quiz_pfad(P, davor)}">← {esc(kalenderblatt.tag_text(davor))}</a>'
-             + ("" if ist_heute else f'<a href="{P}/quiz">Heute</a>')
-             + f'<a href="{_quiz_pfad(P, danach)}">{esc(kalenderblatt.tag_text(danach))} →</a></div>'
-             + quiz_html + _pitch_html(P))
-    kanon = f"{base}/quiz" if heute_seite else f"{base}/quiz/{kalenderblatt.adresse(tag)}"
-    head = f'<link rel="canonical" href="{kanon}"><script>window.__post="quiz";</script>'
-    return _news_shell(request, f"Tagesquiz zum {datum}: {len(fragen)} Fragen · {site['name']}", inner, head_extra=head, active="quiz",
-                       desc=f"Wer wurde am {datum} geboren, wer ist gestorben, und von wem stammt der Satz? Das Tagesquiz mit {len(fragen)} Fragen.")
+            + (f'<a class="mehr" href="{_quiz_pfad(P, davor)}">Quiz der Vorwoche</a>' if davor else "")
+            + f'<a class="mehr" href="{P}/">Zu den Nachrichten von heute</a></div>')
+    inner = (f'<div class="kalkopf"><h1>Wochenquiz</h1>'
+             f'<p>{len(fragen)} Fragen zu den Nachrichten vom {esc(zeit)}. Antippen genügt. Jeden Samstag neu.</p></div>'
+             + (f'<div class="kalnav">{nav}</div>' if nav else "")
+             + f'<div class="quiz" data-ja="Richtig." data-nein="Leider nein." data-ergebnis="Du hast {{p}} von {{n}} richtig."'
+               f' data-teiltext="Wochenquiz von Persona AI News: Ich habe {{p}} von {{n}} richtig. Und du?">'
+             + "".join(teile) + ende + "</div>" + _pitch_html(P))
+    kanon = f"{base}/quiz" if neueste else f"{base}/quiz/{q['kennung']}"
+    return _news_shell(request, f"Wochenquiz: {len(fragen)} Fragen zu den Nachrichten vom {zeit} · {site['name']}", inner,
+                       head_extra=f'<link rel="canonical" href="{kanon}">' + zaehler, active="quiz",
+                       desc=f"Was ist in der Woche vom {zeit} passiert? {len(fragen)} Fragen zu den Meldungen von {site['name']}, mit Auflösung aus dem Beitrag.")
 
 @app.get("/news/quiz")
 @app.get("/news/quiz/")
 def news_quiz(request: Request):
-    import kalenderblatt
-    return _quiz_seite(request, kalenderblatt.heute(), heute_seite=True)
+    import quiz
+    return _quiz_seite(request, quiz.neuestes(), neueste=True)
 
-@app.get("/news/quiz/{tag}")
-def news_quiz_tag(tag: str, request: Request):
+@app.get("/news/quiz/{kennung}")
+def news_quiz_woche(kennung: str, request: Request):
     import kalenderblatt
-    d = kalenderblatt.aus_adresse(tag)
-    if not d:
-        raise HTTPException(404, "Not found.")
-    return _quiz_seite(request, d)
+    import quiz
+    q = quiz.laden(kennung)
+    if q and q.get("fragen"):
+        return _quiz_seite(request, q)
+    if kalenderblatt.aus_adresse(kennung):            # Adressen des Tagesquiz (nur am 29.11.2026 online) führen zum Wochenquiz
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(_quiz_pfad(_prefix(request)), status_code=301)
+    raise HTTPException(404, "Not found.")
 
 @app.get("/news/kalender")
 @app.get("/news/kalender/")
@@ -1975,9 +1987,11 @@ def _kalender_urls(base: str) -> list:
     if _LANG.get() != "de":
         return []
     import kalenderblatt
-    return [(f"{base}/kalender", kalenderblatt.heute().isoformat()), (f"{base}/quiz", kalenderblatt.heute().isoformat())] \
+    import quiz
+    wochen = quiz.alle()                 # das Wochenquiz: die Seite des neuesten und jede Woche unter fester Adresse
+    return [(f"{base}/kalender", kalenderblatt.heute().isoformat())] + ([(f"{base}/quiz", "")] if wochen else []) \
         + [(f"{base}/kalender/{kalenderblatt.adresse(t)}", "") for t in kalenderblatt.alle_tage()] \
-        + [(f"{base}/quiz/{kalenderblatt.adresse(t)}", "") for t in kalenderblatt.alle_tage()]
+        + [(f"{base}/quiz/{k}", "") for k in wochen]
 
 @app.get("/news/sitemap.xml")
 def news_sitemap(request: Request):
