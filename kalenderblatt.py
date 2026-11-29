@@ -6,11 +6,13 @@ Hier wird nichts erzeugt und nichts umformuliert: Welcher Spruch an welchem Tag 
 
 Geburts- und Todestage: aus der deutschen Wikipedia (Schnittstelle „An diesem Tag"). Ausgewählt werden die
 Personen, deren Artikel in den letzten 30 Tagen am häufigsten gelesen wurden. Namen, Jahre und Beschreibungen
-stammen unverändert von dort. Das Ergebnis liegt je Tag in `data/kalenderblatt/JJJJ-MM-TT.json`.
-Die Startseite wartet nie auf Wikipedia: Fehlt die Datei, holt ein Hintergrundfaden sie, und bis dahin
-erscheint die Liste nicht. Der folgende Tag wird vorab geholt.
+stammen unverändert von dort. Das Ergebnis liegt je Kalendertag in `data/kalenderblatt/MM-TT.json` (je zwölf
+Einträge, die gefragtesten zuerst): Die Startseite zeigt je vier, die Tagesseite (/kalender/29-november) alle.
+Die Seite wartet nie auf Wikipedia: Fehlt die Datei, holt ein Hintergrundfaden sie, und bis dahin
+erscheint die Liste nicht. Der folgende Tag wird vorab geholt, alte Dateien werden nach 200 Tagen erneuert.
 
 Von Hand:  python kalenderblatt.py [JJJJ-MM-TT]   holt den Tag und zeigt ihn.
+           python kalenderblatt.py --alle         holt alle 366 Tage, die noch fehlen (langsam, rund eine Stunde).
 """
 
 from __future__ import annotations
@@ -28,8 +30,10 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 HIER = Path(__file__).resolve().parent
-ANZAHL = 4                      # Einträge je Liste
+ANZAHL = 4                      # Einträge je Liste auf der Startseite
+ABLAGE = 12                     # so viele je Liste werden abgelegt und stehen auf der Tagesseite
 ZU_PRUEFEN = 400                # so viele Einträge je Liste gehen höchstens in die Auswahl
+ERNEUERN_NACH_TAGEN = 200       # danach holt ein Aufruf den Tag im Hintergrund neu (das Leserinteresse wandert)
 UA = {"User-Agent": "Kalenderblatt/1.0 (taegliches Kalenderblatt einer Nachrichtenseite)"}
 # Eine Liste zum Tag soll niemanden ehren, der für Verbrechen bekannt ist. Geprüft wird die Beschreibung.
 NICHT = ("nsdap", "nationalsozialis", "kriegsverbrecher", "ss-", "sa-", "gestapo", "kz-", "mörder", "attentäter",
@@ -49,6 +53,36 @@ def heute() -> dt.date:
 
 def tag_text(tag: dt.date) -> str:
     return f"{tag.day}. {_MONATE[tag.month - 1]}"
+
+
+# Tagesseiten (29.11.2026): jede hat eine feste Adresse ohne Jahr, zum Beispiel „29-november"
+_ADRESSE = ["januar", "februar", "maerz", "april", "mai", "juni", "juli", "august", "september", "oktober",
+            "november", "dezember"]
+
+
+def adresse(tag: dt.date) -> str:
+    return f"{tag.day}-{_ADRESSE[tag.month - 1]}"
+
+
+def aus_adresse(text: str, jahr: int | None = None) -> dt.date | None:
+    """„29-november" wird zum Datum im laufenden Jahr. Den 29. Februar gibt es nur im Schaltjahr: Dann gilt das nächste."""
+    teile = (text or "").lower().split("-", 1)
+    if len(teile) != 2 or not teile[0].isdigit() or teile[1] not in _ADRESSE:
+        return None
+    jahr = jahr or heute().year
+    for j in range(jahr, jahr + 8):
+        try:
+            return dt.date(j, _ADRESSE.index(teile[1]) + 1, int(teile[0]))
+        except ValueError:
+            if not (teile[1] == "februar" and teile[0] == "29"):
+                return None
+    return None
+
+
+def alle_tage(jahr: int = 2028) -> list[dt.date]:
+    """Alle 366 Tage eines Schaltjahrs, für die Sitemap und das Vorabholen."""
+    erster = dt.date(jahr, 1, 1)
+    return [erster + dt.timedelta(days=i) for i in range(366)]
 
 
 # ------------------------------ Spruch des Tages ------------------------------
@@ -161,8 +195,17 @@ def _liste(art: str, tag: dt.date) -> list[dict]:
         # Reine Aufrufzahlen bevorzugen die Unterhaltung von heute. Je Jahrhundert Abstand zählt ein Artikel
         # deshalb einmal mehr: Wer nach 200 Jahren noch gelesen wird, steht vor dem Star der Woche.
         k["gewicht"] = round(k["aufrufe"] * (1 + max(0, tag.year - k["jahr"]) / 100))
-    beste = sorted(kandidaten, key=lambda k: -k["gewicht"])[:ANZAHL]
-    return sorted(beste, key=lambda k: k["jahr"])
+    return sorted(kandidaten, key=lambda k: -k["gewicht"])[:ABLAGE]      # die gefragtesten zuerst
+
+
+def auswahl(liste: list, anzahl: int) -> list:
+    """Die ersten `anzahl` Einträge (nach Leserinteresse), in der Reihenfolge der Jahre."""
+    return sorted((liste or [])[:anzahl], key=lambda k: k.get("jahr", 0))
+
+
+def _datei(ordner: Path, tag: dt.date) -> Path:
+    """Je Kalendertag eine Datei ohne Jahr: Der 29. November ist jedes Jahr derselbe Tag."""
+    return Path(ordner) / f"{tag.month:02d}-{tag.day:02d}.json"
 
 
 def holen(tag: dt.date, ordner: Path) -> dict:
@@ -172,8 +215,8 @@ def holen(tag: dt.date, ordner: Path) -> dict:
              "geholt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
     if not blatt["geboren"] and not blatt["gestorben"]:
         raise ValueError("keine Einträge")
-    ordner.mkdir(parents=True, exist_ok=True)
-    ziel = ordner / f"{tag.isoformat()}.json"
+    Path(ordner).mkdir(parents=True, exist_ok=True)
+    ziel = _datei(ordner, tag)
     vorlaeufig = ziel.with_suffix(".tmp")
     vorlaeufig.write_text(json.dumps(blatt, ensure_ascii=False, indent=1), encoding="utf-8")
     vorlaeufig.replace(ziel)
@@ -181,9 +224,10 @@ def holen(tag: dt.date, ordner: Path) -> dict:
 
 
 def _im_hintergrund(tag: dt.date, ordner: Path) -> None:
-    kennung = tag.isoformat()
+    kennung = f"{tag.month:02d}-{tag.day:02d}"
     with _LOCK:
-        if kennung in _laeuft or time.time() - _gescheitert.get(kennung, 0) < 900:
+        # Immer nur ein Abruf zugleich: Klappert ein Suchroboter alle Tagesseiten ab, soll Wikipedia nichts davon merken.
+        if _laeuft or time.time() - _gescheitert.get(kennung, 0) < 900:
             return
         _laeuft.add(kennung)
 
@@ -201,22 +245,50 @@ def _im_hintergrund(tag: dt.date, ordner: Path) -> None:
 
 
 def gedenktage(ordner: Path, tag: dt.date | None = None, nachladen: bool = True) -> dict | None:
-    """Die abgelegten Listen des Tages oder None. Stößt bei Bedarf das Holen an und holt den Folgetag vor."""
+    """Die abgelegten Listen des Tages (je bis zu zwölf, die gefragtesten zuerst) oder None. Stößt bei Bedarf
+    das Holen an, holt den Folgetag vor und erneuert alte Dateien im Hintergrund."""
     tag = tag or heute()
-    ziel = Path(ordner) / f"{tag.isoformat()}.json"
-    try:
-        blatt = json.loads(ziel.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    blatt = None
+    for ziel in (_datei(ordner, tag), Path(ordner) / f"{tag.isoformat()}.json"):     # die zweite Form: Dateien vom 28.11.2026
+        try:
+            blatt = json.loads(ziel.read_text(encoding="utf-8"))
+            break
+        except (OSError, ValueError):
+            continue
+    if blatt is None:
         if nachladen:
             _im_hintergrund(tag, Path(ordner))
         return None
-    morgen = tag + dt.timedelta(days=1)
-    if nachladen and not (Path(ordner) / f"{morgen.isoformat()}.json").exists():
-        _im_hintergrund(morgen, Path(ordner))
+    if not nachladen:
+        return blatt
+    try:
+        alt = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(blatt["geholt"])).days > ERNEUERN_NACH_TAGEN
+    except (KeyError, ValueError, TypeError):
+        alt = False
+    if alt or not _datei(ordner, tag).exists():
+        _im_hintergrund(tag, Path(ordner))
+    elif tag == heute() and not _datei(ordner, tag + dt.timedelta(days=1)).exists():
+        _im_hintergrund(tag + dt.timedelta(days=1), Path(ordner))
     return blatt
 
 
+def alle_holen(ordner: Path, pause: float = 3.0) -> None:
+    """Alle 366 Tage einmal holen, langsam (rund neun Abrufe je Tag). Für die Tagesseiten, damit keine leer ist."""
+    for tag in alle_tage():
+        if _datei(ordner, tag).exists():
+            continue
+        try:
+            holen(dt.date(heute().year, tag.month, tag.day) if not (tag.month == 2 and tag.day == 29) else tag, ordner)
+            print(f"{tag.month:02d}-{tag.day:02d} geholt", flush=True)
+        except Exception as e:                  # ein Tag darf fehlen, der nächste Aufruf der Seite holt ihn nach
+            print(f"{tag.month:02d}-{tag.day:02d} gescheitert: {type(e).__name__}", flush=True)
+        time.sleep(pause)
+
+
 if __name__ == "__main__":
+    if "--alle" in sys.argv:
+        alle_holen(HIER / "data" / "kalenderblatt")
+        sys.exit(0)
     t = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else heute()
     b = holen(t, HIER / "data" / "kalenderblatt")
     s = spruch(t)

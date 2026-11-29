@@ -34,7 +34,11 @@ from .kern import (
 # IP+Browser+Geheimnis (nicht rueckrechenbar, wechselt taeglich), keine Rohdaten.
 METRICS_DB = DATA / "metrics.db"
 
-_EVENT_KINDS = ("view", "seen", "play", "progress", "react")
+_EVENT_KINDS = ("view", "seen", "play", "progress", "react", "share")
+# Seiten, die keine Beiträge sind und trotzdem gezählt werden (29.11.2026: das Kalenderblatt dazu)
+_SEITEN = ("index", "kalender")
+# Wege des Teilens (29.11.2026): Teilen-Dialog des Geräts, WhatsApp, kopierter Link
+_SHARES = ("geraet", "whatsapp", "link")
 
 _REACTIONS = ("neu", "mut", "teilen")
 
@@ -99,13 +103,13 @@ def metrics_summary(request: Request, von: str = "", bis: str = ""):
     finally:
         con.close()
     for day, kind, value, post, source, n, uniq in rows:
-        key = "de" if post == "index" else posts.get(post, ("", "de"))[1]
+        key = "de" if post in _SEITEN else posts.get(post, ("", "de"))[1]
         e = z.setdefault(key, leer())
         if kind == "view":
             e["views"] += n
             e["besucher"] += uniq
             quellen[source or "direkt"] = quellen.get(source or "direkt", 0) + uniq
-            if post != "index":
+            if post not in _SEITEN:
                 top[post] = top.get(post, 0) + uniq
         elif kind == "play":
             e["plays"] += uniq
@@ -130,15 +134,18 @@ def metrics_event(req: EventReq, request: Request):
     if req.kind not in _EVENT_KINDS:
         raise HTTPException(400, "Invalid.")
     post = req.post.strip()[:40]
-    if post != "index" and (any(c in post for c in ("..", "/", "\\"))
-                            or not (BLOG_DIR / (post + ".json")).is_file()):
+    if post not in _SEITEN and (any(c in post for c in ("..", "/", "\\"))
+                                or not (BLOG_DIR / (post + ".json")).is_file()):
         raise HTTPException(400, "Invalid.")
     value = req.value.strip()[:20]
     if (req.kind == "react" and value not in _REACTIONS) or \
-       (req.kind == "progress" and value not in _PROGRESS):
+       (req.kind == "progress" and value not in _PROGRESS) or \
+       (req.kind == "share" and value not in _SHARES):
         raise HTTPException(400, "Invalid.")
-    # Kennung = utm_source, Format "plattform-konto" (z. B. facebook-hauptseite); Plattform = Teil vor dem ersten "-"
-    source = re.sub(r"[^a-z0-9_-]", "", req.source.lower())[:40]
+    # Kennung = utm_source, Format "plattform-konto" (z. B. facebook-hauptseite); Plattform = Teil vor dem ersten "-".
+    # Ohne utm_source setzt die Seite seit dem 29.11.2026 die Herkunft aus dem Verweis des Browsers ein
+    # (google, facebook, sonst der Name der fremden Seite, z. B. "beispiel.ch"); deshalb sind Punkte erlaubt.
+    source = re.sub(r"[^a-z0-9_.-]", "", req.source.lower())[:40]
     vis, day = _visitor(request), _dt.date.today().isoformat()
     c = _ev_counter.get(vis)
     if not c or c[0] != day:
@@ -200,9 +207,10 @@ def goals(request: Request, weeks: int = 6):
             w["visits"] += uniq
             w["views"] += n
             sources[source or "direkt"] = sources.get(source or "direkt", 0) + uniq
-        if post != "index":
-            p = posts.setdefault(post, {"id": post, "seen": 0, "plays": 0, "p50": 0, "p100": 0,
-                                        "neu": 0, "mut": 0, "teilen": 0})
+        if post in _SEITEN or kind == "share":      # Seiten ohne Beitrag und das Teilen zählen nicht je Beitrag
+            continue
+        p = posts.setdefault(post, {"id": post, "seen": 0, "plays": 0, "p50": 0, "p100": 0,
+                                    "neu": 0, "mut": 0, "teilen": 0})
         if kind == "seen":
             p["seen"] += uniq
         elif kind == "play":

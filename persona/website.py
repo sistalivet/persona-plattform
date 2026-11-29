@@ -376,7 +376,18 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:30px;margin:0 0 4px;lett
 .witz{margin:0 0 18px;padding:13px 18px 12px;border:1px dashed var(--line2);border-radius:14px;background:var(--surface)}
 .witz small{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-dark);font-weight:600;margin-bottom:5px}
 .witz p{margin:0;font-size:16px;line-height:1.5}.witz p.wp{font-weight:600;margin-top:3px}
-@media(max-width:620px){.tage{grid-template-columns:1fr}.spruch q{font-size:17px}}
+.teil{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:14px;vertical-align:baseline}
+.teil button,.teil a{font:inherit;font-size:13px;color:var(--muted);background:none;border:1px solid var(--line2);border-radius:999px;padding:3px 11px;cursor:pointer;text-decoration:none;line-height:1.5}
+.teil button:hover,.teil a:hover{color:var(--accent-dark);border-color:var(--accent)}
+.teil .tm{display:inline-flex;gap:6px}.teil .tm[hidden]{display:none}
+.teilzeile{margin:14px 0 4px}.teilzeile .teil,.spruch .teil,.witz .teil{margin-left:0}
+.spruch .teil,.witz .teil{margin-top:9px}
+.kalkopf{margin:4px 0 16px}.kalkopf h1{font-family:"Source Serif 4",Georgia,serif;font-size:30px;line-height:1.2;margin:0 0 6px}
+.kalkopf p{margin:0;color:var(--muted);font-size:15px}
+.kalnav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 18px;font-size:14px}
+.kalnav a{color:var(--accent-dark);text-decoration:none}.kalnav a:hover{text-decoration:underline}
+.tage .mehr{color:var(--accent-dark);text-decoration:none;font-weight:600}
+@media(max-width:620px){.tage{grid-template-columns:1fr}.spruch q{font-size:17px}.kalkopf h1{font-size:25px}}
 .nlmini{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nlmini input[type=email]{flex:1 1 220px;padding:9px 12px;border:1px solid var(--line2);border-radius:8px;font-size:15px}
 .nlmini button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer}
 .nlmini .nlc{flex-basis:100%;font-size:12.5px;color:var(--muted)}.nlmini .nlmsg{flex-basis:100%;font-size:13px;color:var(--accent-dark)}
@@ -515,6 +526,21 @@ _NEWS_JS = r"""
 (function(){
   var src=(new URLSearchParams(location.search).get('utm_source')||'').toLowerCase();
   try{ if(src) sessionStorage.setItem('src',src); }catch(e){}
+  // Herkunft ohne utm_source (29.11.2026): der Verweis des Browsers, nur beim Eintritt von aussen. Bekannte Dienste
+  // bekommen einen festen Namen, alles andere den Namen der fremden Seite. Gespeichert wird nur dieser Name.
+  try{ if(!src&&!sessionStorage.getItem('src')&&document.referrer){
+    var eigen=function(h){ return h.toLowerCase().replace(/^www\./,''); };
+    var r=eigen(new URL(document.referrer).hostname);
+    if(r&&r!==eigen(location.hostname)){
+      var bek=[[/gemini\.google\.com$/,'gemini'],[/(^|\.)google\./,'google'],[/(^|\.)bing\.com$/,'bing'],[/duckduckgo\.com$/,'duckduckgo'],
+        [/ecosia\.org$/,'ecosia'],[/startpage\.com$/,'startpage'],[/(^|\.)yahoo\./,'yahoo'],[/qwant\.com$/,'qwant'],[/search\.brave\.com$/,'brave'],
+        [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/,'facebook'],[/instagram\.com$/,'instagram'],[/tiktok\.com$/,'tiktok'],
+        [/(^|\.)(youtube\.com|youtu\.be)$/,'youtube'],[/(^|\.)(twitter\.com|x\.com|t\.co)$/,'x'],[/(^|\.)(linkedin\.com|lnkd\.in)$/,'linkedin'],
+        [/(^|\.)(t\.me|telegram\.org)$/,'telegram'],[/(^|\.)(whatsapp\.com|wa\.me)$/,'whatsapp'],[/(^|\.)(chatgpt\.com|openai\.com)$/,'chatgpt'],
+        [/perplexity\.ai$/,'perplexity'],[/(^|\.)claude\.ai$/,'claude'],[/copilot\.microsoft\.com$/,'copilot']];
+      var name=r; for(var i=0;i<bek.length;i++){ if(bek[i][0].test(r)){ name=bek[i][1]; break; } }
+      sessionStorage.setItem('src',name);
+    } } }catch(e){}
   var S=''; try{ S=sessionStorage.getItem('src')||''; }catch(e){}
   function ev(kind,post,value){
     try{
@@ -553,8 +579,35 @@ _NEWS_JS = r"""
       var n=b.querySelector('span'); n.textContent=(parseInt(n.textContent,10)||0)+1;
       lock(b.dataset.v); ev('react',post,b.dataset.v); }; });
   });
+  // Teilen (29.11.2026): am Handy der Teilen-Dialog des Geräts, sonst WhatsApp oder Link kopieren. Der geteilte Link
+  // trägt utm_source, damit der Zähler sieht, ob Geteiltes Besucher bringt.
+  document.querySelectorAll('.teil').forEach(function(t){
+    var url=new URL(t.dataset.url,location.href).href, text=t.dataset.text||'', post=t.dataset.tpost||'index';
+    function mit(q){ return url+(url.indexOf('?')<0?'?':'&')+'utm_source='+q; }
+    var menu=t.querySelector('.tm'), wa=t.querySelector('.tw'), li=t.querySelector('.tl');
+    wa.href='https://wa.me/?text='+encodeURIComponent((text?text+' ':'')+mit('whatsapp-teilen'));
+    wa.addEventListener('click',function(){ ev('share',post,'whatsapp'); });
+    t.querySelector('.tb').onclick=function(){
+      if(navigator.share&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){
+        navigator.share({text:text,url:mit('teilen')}).then(function(){ ev('share',post,'geraet'); }).catch(function(){}); return; }
+      menu.hidden=!menu.hidden; };
+    li.onclick=function(){
+      var fertig=function(){ li.textContent=li.dataset.ok; ev('share',post,'link'); };
+      if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(mit('teilen')).then(fertig).catch(function(){}); return; }
+      var f=document.createElement('input'); f.value=mit('teilen'); document.body.appendChild(f); f.select();
+      try{ document.execCommand('copy'); fertig(); }catch(e){} f.remove(); };
+  });
 })();
 """
+
+def _teilen_html(pfad: str, text: str, post: str = "index") -> str:
+    """Knopf „Teilen" (29.11.2026) für einen Beitrag, den Spruch oder den Witz. `pfad` ist die Adresse auf dieser
+    Seite, das Skript macht daraus die volle Adresse. `post` ist die Kennung für den Zähler."""
+    esc, en = _htmlmod.escape, _sprache() == "en"
+    return (f'<span class="teil" data-url="{esc(pfad)}" data-text="{esc(text)}" data-tpost="{esc(post)}">'
+            f'<button type="button" class="tb">{"Share" if en else "Teilen"}</button>'
+            f'<span class="tm" hidden><a class="tw" target="_blank" rel="noopener">WhatsApp</a>'
+            f'<button type="button" class="tl" data-ok="{"Copied" if en else "Kopiert"}">{"Copy link" if en else "Link kopieren"}</button></span></span>')
 
 _REACT_LABELS = (("neu", "🤔 Wusste ich nicht"), ("mut", "💛 Macht mir Mut"),
                  ("teilen", "📣 Will ich weitergeben"))
@@ -659,6 +712,7 @@ def _lead_html(e: dict, counts: dict, P: str) -> str:
     else:
         more = f'<a class="more" href="{P}/{pid}">{_t("read_more")}</a>' if (len(body) > len(teaser) + 20 or e.get("quellen")) else ""
         inhalt = f'<p class="teaser">{esc(teaser)}</p>{more}'
+    inhalt += _teilen_html(f"{P}/{pid}", _nfc(e.get("titel", "")), e["id"])
     kurz = (" kurz" if _ist_kurz(e) else "") + (" meldung" if _ist_meldung(e) else "")
     return (f'<div class="lead {_layout_cls(e)}{kurz}" data-post="{pid}">'
             f'<div class="hd"><h2><a href="{P}/{pid}">{esc(e["titel"])}</a></h2>{_meta_html(e, P)}</div>'
@@ -750,8 +804,9 @@ def _article_html(e: dict, counts: dict, P: str) -> str:
             f'<a href="{esc(u)}" target="_blank" rel="noopener">{esc(u.split("//", 1)[-1].split("/")[0])}</a>'
             for u in q) + "</div>")
     content += _herkunft_html(e, P)
+    teilen = '<p class="teilzeile">' + _teilen_html(f"{P}/{pid}", _nfc(e.get("titel", "")), e["id"]) + "</p>"
     return (f'<article class="{_layout_cls(e)}" data-post="{pid}"><div class="hd"><h2>{esc(e["titel"])}</h2>{_meta_html(e, P)}</div>'
-            f"{_video_html(e, P)}<div class=\"bd\">{content}{_karten_html(e, P)}{'' if _ist_aktuell(e) else _score_box(e.get('konstruktiv'), P)}{_social_html(e, P)}{_react_html(e, counts)}</div></article>")
+            f"{_video_html(e, P)}<div class=\"bd\">{content}{_karten_html(e, P)}{'' if _ist_aktuell(e) else _score_box(e.get('konstruktiv'), P)}{_social_html(e, P)}{teilen}{_react_html(e, counts)}</div></article>")
 
 # ---- Strukturierte Daten (JSON-LD), damit Suchmaschinen und KI-Assistenten die Seite lesen
 # koennen (19.10.2026, Entscheidung Max: Lesbarkeit fuer KI-Systeme statt eines eigenen Produkts).
@@ -1010,6 +1065,7 @@ def _news_shell(request: Request, title: str, inner: str, head_extra: str = "",
              f'<a href="{P}/newsletter">{_t("newsletter")}</a> · <a href="{P}/podcast">{_t("podcast")}</a> · '
              f'<a href="{B}/impressum">{_t("legal_impressum")}</a>'
              + (f' · <a href="{P}/medien">{_t("medien")}</a>' if _t("medien") else "")
+             + (f' · <a href="{P}/kalender">Kalenderblatt</a>' if key == "de" else "")
              + f' · <a href="{B}/datenschutz">{_t("legal_datenschutz")}</a> · <a href="{B}/nutzungsbedingungen">{_t("legal_nutzung")}</a>'
              + esc(_t("legal_note")))
     base = _abs_base(request)
@@ -1115,46 +1171,104 @@ def _quelle_kurz(quelle: str, grenze: int = 95) -> str:
     schnitt = max(quelle.rfind(z, 0, grenze) for z in (". ", ", ", "; ", " ("))
     return quelle[:schnitt].rstrip(" .,;(") if schnitt > 25 else quelle[:grenze].rsplit(" ", 1)[0]
 
-def _spruch_html() -> str:
-    """Spruch des Tages (28.11.2026, Wunsch Max): ein belegtes Zitat aus sprueche.json, täglich ein anderes."""
+def _kalender_pfad(P: str, tag) -> str:
     import kalenderblatt
-    s = kalenderblatt.spruch()
+    return f"{P}/kalender/{kalenderblatt.adresse(tag)}"
+
+def _spruch_html(P: str = "", tag=None) -> str:
+    """Spruch des Tages (28.11.2026, Wunsch Max): ein belegtes Zitat aus sprueche.json, täglich ein anderes.
+    Mit `tag` der Spruch dieses Tages (Tagesseiten des Kalenderblatts)."""
+    import kalenderblatt
+    heute = kalenderblatt.heute()
+    tag = tag or heute
+    s = kalenderblatt.spruch(tag)
     if not s:
         return ""
     esc = _htmlmod.escape
-    text = esc(s["text"].replace(" // ", " / "))
-    return (f'<div class="spruch"><small>Spruch des Tages</small><q>{text}</q>'
-            f'<cite title="{esc(s["quelle"])}">{esc(s["autor"])} · {esc(_quelle_kurz(s["quelle"]))}</cite></div>')
+    zeile = s["text"].replace(" // ", " / ")
+    kopf = "Spruch des Tages" if tag == heute else f"Spruch zum {kalenderblatt.tag_text(tag)}"
+    teilen = _teilen_html(_kalender_pfad(P, tag), f"„{zeile}“ ({s['autor']})", "kalender")
+    return (f'<div class="spruch"><small>{esc(kopf)}</small><q>{esc(zeile)}</q>'
+            f'<cite title="{esc(s["quelle"])}">{esc(s["autor"])} · {esc(_quelle_kurz(s["quelle"]))}</cite>{teilen}</div>')
 
-def _gedenktage_html() -> str:
-    """Geburts- und Todestage des heutigen Tages aus der Wikipedia (28.11.2026, Wunsch Max). Leer, solange
-    die Liste des Tages noch nicht geholt ist; die Seite wartet nie auf Wikipedia."""
+def _gedenktage_html(P: str = "", tag=None, anzahl: int = 0) -> str:
+    """Geburts- und Todestage aus der Wikipedia (28.11.2026, Wunsch Max): auf der Startseite je vier, auf der
+    Tagesseite alle abgelegten. Leer, solange die Liste noch nicht geholt ist; die Seite wartet nie auf Wikipedia."""
     import kalenderblatt
-    tag = kalenderblatt.heute()
+    startseite = tag is None
+    tag = tag or kalenderblatt.heute()
     blatt = kalenderblatt.gedenktage(DATA / "kalenderblatt", tag, nachladen=not _KALENDER_NICHT_HOLEN)
     if not blatt:
         return ""
     esc = _htmlmod.escape
+    anzahl = anzahl or (kalenderblatt.ANZAHL if startseite else kalenderblatt.ABLAGE)
     def spalte(titel: str, eintraege: list) -> str:
         zeilen = "".join(f'<li><b>{int(k["jahr"])}</b><span><a href="{esc(k["url"])}" rel="noopener">{esc(k["name"])}</a>, '
-                         f'{esc(k["rolle"])}</span></li>' for k in eintraege)
+                         f'{esc(k["rolle"])}</span></li>' for k in kalenderblatt.auswahl(eintraege, anzahl))
         return f"<div><h3>{esc(titel)}</h3><ul>{zeilen}</ul></div>" if zeilen else ""
     datum = kalenderblatt.tag_text(tag)
     spalten = spalte(f"Geboren am {datum}", blatt.get("geboren") or []) + spalte(f"Gestorben am {datum}", blatt.get("gestorben") or [])
     if not spalten:
         return ""
+    mehr = f' · <a class="mehr" href="{_kalender_pfad(P, tag)}">Mehr zum {esc(datum)}</a>' if startseite else ""
     return (f'<div class="tage">{spalten}<p class="tq">Quelle: <a href="{esc(blatt.get("seite", "https://de.wikipedia.org"))}" '
-            f'rel="noopener">Wikipedia</a>, Auswahl nach Leserinteresse</p></div>')
+            f'rel="noopener">Wikipedia</a>, Auswahl nach Leserinteresse{mehr}</p></div>')
 
-def _witz_html() -> str:
+def _witz_html(P: str = "", tag=None) -> str:
     """Witz des Tages (28.11.2026, Wunsch Max): aus witze.json, täglich ein anderer, unter den Geburts- und Todestagen."""
     import kalenderblatt
-    w = kalenderblatt.witz()
+    heute = kalenderblatt.heute()
+    tag = tag or heute
+    w = kalenderblatt.witz(tag)
     if not w:
         return ""
     esc = _htmlmod.escape
     pointe = f'<p class="wp">{esc(w["pointe"])}</p>' if w.get("pointe") else ""
-    return f'<div class="witz"><small>Witz des Tages</small><p>{esc(w["text"])}</p>{pointe}</div>'
+    kopf = "Witz des Tages" if tag == heute else f"Witz zum {kalenderblatt.tag_text(tag)}"
+    teilen = _teilen_html(_kalender_pfad(P, tag), (w["text"] + " " + w.get("pointe", "")).strip(), "kalender")
+    return f'<div class="witz"><small>{esc(kopf)}</small><p>{esc(w["text"])}</p>{pointe}<div>{teilen}</div></div>'
+
+def _kalender_seite(request: Request, tag, heute_seite: bool = False) -> HTMLResponse:
+    """Tagesseite des Kalenderblatts (29.11.2026): Spruch, Geburts- und Todestage und Witz eines Kalendertags unter
+    fester Adresse (/kalender/29-november), damit sie sich teilen lässt und in der Suche auffindbar ist."""
+    import kalenderblatt
+    if _LANG.get() != "de":
+        raise HTTPException(404, "Not found.")
+    site, P, esc, base = _site(), _prefix(request), _htmlmod.escape, _abs_base(request)
+    datum = kalenderblatt.tag_text(tag)
+    davor, danach = tag - _dt.timedelta(days=1), tag + _dt.timedelta(days=1)
+    liste = _gedenktage_html(P, tag)
+    blatt = kalenderblatt.gedenktage(DATA / "kalenderblatt", tag, nachladen=False) or {}
+    namen = lambda art: ", ".join(k["name"] for k in kalenderblatt.auswahl(blatt.get(art) or [], 3))   # noqa: E731
+    desc = (f"Am {datum} geboren: {namen('geboren')}. Gestorben: {namen('gestorben')}. Dazu der Spruch und der Witz des Tages."
+            if blatt else f"Wer am {datum} geboren und gestorben ist, dazu der Spruch und der Witz des Tages.")
+    if not liste:
+        liste = '<div class="tage"><p class="tq">Die Listen für diesen Tag werden gerade zusammengestellt. Schau gleich noch einmal vorbei.</p></div>'
+    ist_heute = tag == kalenderblatt.heute()
+    inner = (f'<div class="kalkopf"><h1>Kalenderblatt: {esc(datum)}</h1>'
+             f'<p>Wer am {esc(datum)} geboren und gestorben ist, dazu ein Spruch und ein Witz{" für heute" if ist_heute else ""}.</p></div>'
+             f'<div class="kalnav"><a href="{_kalender_pfad(P, davor)}">← {esc(kalenderblatt.tag_text(davor))}</a>'
+             + ("" if ist_heute else f'<a href="{P}/kalender">Heute</a>')
+             + f'<a href="{_kalender_pfad(P, danach)}">{esc(kalenderblatt.tag_text(danach))} →</a></div>'
+             + _spruch_html(P, tag) + liste + _witz_html(P, tag) + _pitch_html(P))
+    kanon = f"{base}/kalender" if heute_seite else f"{base}/kalender/{kalenderblatt.adresse(tag)}"
+    head = f'<link rel="canonical" href="{kanon}"><script>window.__post="kalender";</script>'
+    return _news_shell(request, f"{datum}: Geburtstage, Todestage, Spruch und Witz des Tages · {site['name']}", inner,
+                       head_extra=head, desc=desc)
+
+@app.get("/news/kalender")
+@app.get("/news/kalender/")
+def news_kalender(request: Request):
+    import kalenderblatt
+    return _kalender_seite(request, kalenderblatt.heute(), heute_seite=True)
+
+@app.get("/news/kalender/{tag}")
+def news_kalender_tag(tag: str, request: Request):
+    import kalenderblatt
+    d = kalenderblatt.aus_adresse(tag)
+    if not d:
+        raise HTTPException(404, "Not found.")
+    return _kalender_seite(request, d)
 
 # Die Tests laufen nur lesend: Sie setzen diese Umgebungsvariable, dann holt die Startseite nichts aus dem Netz.
 import os as _os
@@ -1185,7 +1299,7 @@ def news_page(request: Request):
     # Kalenderblatt (28.11.2026, Wunsch Max): Spruch des Tages ganz oben, Geburts- und Todestage und darunter
     # der Witz des Tages unter dem ersten Beitrag; nur in der deutschen Stammausgabe
     kalender = _LANG.get() == "de"
-    inner = ((_spruch_html() if kalender else "")
+    inner = ((_spruch_html(P) if kalender else "")
              + f'<div class="today"><h2>{_t("today_ed")}</h2>'
              f'<span>{esc(_t("ed_of").format(d=_datum_lang(tag, lang)))} · '
              f'{esc((_t("stories_one") if len(heute) == 1 else _t("stories_n")).format(n=len(heute)))}</span></div>')
@@ -1193,7 +1307,7 @@ def news_page(request: Request):
     # Startseite; aeltere Beitraege mit vier Absaetzen bleiben Karten mit Teaser
     inner += _lead_html(heute[0], counts, P)
     if kalender:
-        inner += _gedenktage_html() + _witz_html()
+        inner += _gedenktage_html(P) + _witz_html(P)
     rest = heute[1:25]   # Dreitakt: bis zu 15 Beitraege am Tag, alle mit Text
     inner += "".join(_lead_html(e, counts, P) for e in rest if _ist_kurz(e))
     karten = [e for e in rest if not _ist_kurz(e)]
@@ -1744,6 +1858,14 @@ def news_robots(request: Request):
         else "User-agent: *\nDisallow: /\n"
     return Response(body, media_type="text/plain; charset=utf-8")
 
+def _kalender_urls(base: str) -> list:
+    """Das Kalenderblatt in der Sitemap (29.11.2026): die Seite von heute und alle 366 Tagesseiten, nur deutsche Stammausgabe."""
+    if _LANG.get() != "de":
+        return []
+    import kalenderblatt
+    return [(f"{base}/kalender", kalenderblatt.heute().isoformat())] \
+        + [(f"{base}/kalender/{kalenderblatt.adresse(t)}", "") for t in kalenderblatt.alle_tage()]
+
 @app.get("/news/sitemap.xml")
 def news_sitemap(request: Request):
     site, esc, base = _site(), _htmlmod.escape, _abs_base(request)
@@ -1756,6 +1878,7 @@ def news_sitemap(request: Request):
     urls = [(f"{base}/", juengst), (f"{base}/{_t('p_about')}", juengst), (f"{base}/{_t('p_method')}", ""),
             (f"{base}/{_t('p_work')}", ""), (f"{base}/podcast", juengst), (f"{base}/newsletter", "")] \
         + ([(f"{base}/medien", "")] if _LANG.get() == "de" else []) \
+        + _kalender_urls(base) \
         + [(f"{base}/team/{p['slug']}", tag(p.get("updated_at"))) for p in _profiles() if p.get("sichtbar", True)] \
         + [(f"{base}/{_t('p_sec')}/{_slug(r)}", juengst) for r in site["ressorts"]] \
         + [(f"{base}/{esc(e['id'])}", tag(e.get("updated_at") or e.get("published_at"))) for e in ents]
