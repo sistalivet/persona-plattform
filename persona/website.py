@@ -387,6 +387,25 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:30px;margin:0 0 4px;lett
 .kalnav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 18px;font-size:14px}
 .kalnav a{color:var(--accent-dark);text-decoration:none}.kalnav a:hover{text-decoration:underline}
 .tage .mehr{color:var(--accent-dark);text-decoration:none;font-weight:600}
+.qfrage{margin:0 0 16px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.qfrage .qnr{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-dark);font-weight:600;margin:0 0 6px}
+.qfrage h3{font-family:"Source Serif 4",Georgia,serif;font-size:20px;line-height:1.3;margin:0 0 4px}
+.qfrage .qzu{color:var(--muted);font-size:14px;margin:0 0 4px}
+.qfrage blockquote{margin:8px 0 4px;padding:0 0 0 14px;border-left:3px solid var(--accent);font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.4}
+.qopt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.qopt button{font:inherit;font-size:15.5px;text-align:left;padding:10px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.qopt button:hover:enabled{border-color:var(--accent)}
+.qopt button:disabled{cursor:default;color:var(--muted)}
+.qopt button.ok{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
+.qopt button.falsch{background:#fbe9e7;border-color:#d9897c;color:var(--ink)}
+.qerk{margin:12px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}.qerk b{color:var(--ink)}.qerk a{color:var(--accent-dark)}
+.qende{margin:0 0 18px;padding:18px;border-radius:14px;background:var(--accent-soft);text-align:center}
+.qende p{margin:0 0 10px;font-family:"Source Serif 4",Georgia,serif;font-size:22px;font-weight:600}
+.qende .teil{margin-left:0}.qende a.mehr{display:inline-block;margin:10px 10px 0;color:var(--accent-dark);font-size:14px}
+.qteaser{margin:0 0 18px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.qteaser small{flex-basis:100%;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-dark);font-weight:600}
+.qteaser p{margin:0;flex:1 1 260px;font-size:16px}.qteaser a{background:var(--accent);color:#fff;text-decoration:none;border-radius:8px;padding:8px 16px;font-size:15px}
+@media(max-width:620px){.qopt{grid-template-columns:1fr}}
 @media(max-width:620px){.tage{grid-template-columns:1fr}.spruch q{font-size:17px}.kalkopf h1{font-size:25px}}
 .nlmini{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nlmini input[type=email]{flex:1 1 220px;padding:9px 12px;border:1px solid var(--line2);border-radius:8px;font-size:15px}
 .nlmini button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer}
@@ -581,15 +600,35 @@ _NEWS_JS = r"""
   });
   // Teilen (29.11.2026): am Handy der Teilen-Dialog des Geräts, sonst WhatsApp oder Link kopieren. Der geteilte Link
   // trägt utm_source, damit der Zähler sieht, ob Geteiltes Besucher bringt.
+  // Tagesquiz (29.11.2026): Antwort antippen, richtig und falsch zeigen, Erklärung aufdecken, am Ende das Ergebnis.
+  document.querySelectorAll('.quiz').forEach(function(q){
+    var fragen=q.querySelectorAll('.qfrage'), punkte=0, offen=fragen.length;
+    fragen.forEach(function(f){
+      var richtig=parseInt(f.dataset.richtig,10), bs=f.querySelectorAll('.qopt button');
+      bs.forEach(function(b,i){ b.onclick=function(){
+        bs.forEach(function(x,j){ x.disabled=true; if(j===richtig) x.classList.add('ok'); });
+        if(i===richtig) punkte++; else b.classList.add('falsch');
+        var e=f.querySelector('.qerk'); e.hidden=false;
+        e.insertAdjacentHTML('afterbegin','<b>'+(i===richtig?q.dataset.ja:q.dataset.nein)+'</b> ');
+        if(--offen===0){
+          var ende=q.querySelector('.qende'); ende.hidden=false;
+          ende.querySelector('p').textContent=q.dataset.ergebnis.replace('{p}',punkte).replace('{n}',fragen.length);
+          var t=ende.querySelector('.teil'); if(t) t.dataset.text=q.dataset.teiltext.replace('{p}',punkte).replace('{n}',fragen.length);
+          ev('quiz','quiz',String(punkte)); ende.scrollIntoView({behavior:'smooth',block:'center'}); }
+      }; });
+    });
+  });
   document.querySelectorAll('.teil').forEach(function(t){
-    var url=new URL(t.dataset.url,location.href).href, text=t.dataset.text||'', post=t.dataset.tpost||'index';
+    var url=new URL(t.dataset.url,location.href).href, post=t.dataset.tpost||'index';
     function mit(q){ return url+(url.indexOf('?')<0?'?':'&')+'utm_source='+q; }
+    function text(){ return t.dataset.text||''; }      // erst beim Klick lesen: Das Quiz setzt das Ergebnis nachträglich ein
     var menu=t.querySelector('.tm'), wa=t.querySelector('.tw'), li=t.querySelector('.tl');
-    wa.href='https://wa.me/?text='+encodeURIComponent((text?text+' ':'')+mit('whatsapp-teilen'));
-    wa.addEventListener('click',function(){ ev('share',post,'whatsapp'); });
+    function waLink(){ wa.href='https://wa.me/?text='+encodeURIComponent((text()?text()+' ':'')+mit('whatsapp-teilen')); }
+    waLink();
+    wa.addEventListener('click',function(){ waLink(); ev('share',post,'whatsapp'); });
     t.querySelector('.tb').onclick=function(){
       if(navigator.share&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){
-        navigator.share({text:text,url:mit('teilen')}).then(function(){ ev('share',post,'geraet'); }).catch(function(){}); return; }
+        navigator.share({text:text(),url:mit('teilen')}).then(function(){ ev('share',post,'geraet'); }).catch(function(){}); return; }
       menu.hidden=!menu.hidden; };
     li.onclick=function(){
       var fertig=function(){ li.textContent=li.dataset.ok; ev('share',post,'link'); };
@@ -1046,6 +1085,7 @@ def _news_shell(request: Request, title: str, inner: str, head_extra: str = "",
         f'<a href="{P}/{_t("p_sec")}/{_slug(r)}" class="{"on" if active == _slug(r) else ""}">'
         f'<span class="nl">{esc(r)}</span><span class="nk">{esc(_ressort_kurz(r))}</span></a>'
         for r in site["ressorts"]) + (f'<a href="{P}/dossiers" class="{"on" if active == "dossiers" else ""}">{_t("dossiers")}</a>' if _dossiers() else "") \
+        + (f'<a href="{P}/quiz" class="{"on" if active == "quiz" else ""}">Quiz</a>' if key == "de" else "") \
         + f'<a href="{P}/{_t("p_about")}" class="{"on" if active == "ueber" else ""}">{_t("about")}</a>' \
         + f'<a href="{P}/{_t("p_search")}" class="{"on" if active == "suche" else ""}" title="{esc(_t("search"))}">{_t("search")}</a>'
     # Wechsel zu den anderen sichtbaren Ausgaben (DE, EN, weitere Mandanten)
@@ -1250,11 +1290,83 @@ def _kalender_seite(request: Request, tag, heute_seite: bool = False) -> HTMLRes
              f'<div class="kalnav"><a href="{_kalender_pfad(P, davor)}">← {esc(kalenderblatt.tag_text(davor))}</a>'
              + ("" if ist_heute else f'<a href="{P}/kalender">Heute</a>')
              + f'<a href="{_kalender_pfad(P, danach)}">{esc(kalenderblatt.tag_text(danach))} →</a></div>'
-             + _spruch_html(P, tag) + liste + _witz_html(P, tag) + _pitch_html(P))
+             + _spruch_html(P, tag) + liste + _witz_html(P, tag)
+             + f'<div class="qteaser"><small>Tagesquiz</small><p>Sechs Fragen zum {esc(datum)}: Wer wurde geboren, wer ist gestorben, von wem stammt der Satz?</p>'
+               f'<a href="{_quiz_pfad(P, tag)}">Zum Quiz</a></div>'
+             + _pitch_html(P))
     kanon = f"{base}/kalender" if heute_seite else f"{base}/kalender/{kalenderblatt.adresse(tag)}"
     head = f'<link rel="canonical" href="{kanon}"><script>window.__post="kalender";</script>'
     return _news_shell(request, f"{datum}: Geburtstage, Todestage, Spruch und Witz des Tages · {site['name']}", inner,
                        head_extra=head, desc=desc)
+
+def _quiz_pfad(P: str, tag) -> str:
+    import kalenderblatt
+    return f"{P}/quiz/{kalenderblatt.adresse(tag)}"
+
+def _quiz_teaser_html(P: str = "") -> str:
+    """Hinweis auf das Tagesquiz auf der Startseite: die erste Frage als Lockmittel, ohne die Antworten."""
+    import kalenderblatt
+    import quiz
+    fragen = quiz.tagesquiz(DATA / "kalenderblatt")
+    if len(fragen) < 3:
+        return ""
+    esc = _htmlmod.escape
+    erste = fragen[0]["frage"] + (f" „{fragen[0]['zitat']}“" if fragen[0].get("zitat") else "")
+    return (f'<div class="qteaser"><small>Tagesquiz</small><p>{esc(erste)}</p>'
+            f'<a href="{_quiz_pfad(P, kalenderblatt.heute())}">Mitraten: {len(fragen)} Fragen</a></div>')
+
+def _quiz_seite(request: Request, tag, heute_seite: bool = False) -> HTMLResponse:
+    """Tagesquiz (29.11.2026, Wunsch Max): sechs Fragen je Kalendertag aus Kalenderblatt und Sprüchen, unter fester
+    Adresse (/quiz/29-november). Gerechnet wird im Browser, gespeichert wird nur die erreichte Punktzahl als Zählwert."""
+    import kalenderblatt
+    import quiz
+    if _LANG.get() != "de":
+        raise HTTPException(404, "Not found.")
+    site, P, esc, base = _site(), _prefix(request), _htmlmod.escape, _abs_base(request)
+    datum = kalenderblatt.tag_text(tag)
+    fragen = quiz.tagesquiz(DATA / "kalenderblatt", tag)
+    davor, danach = tag - _dt.timedelta(days=1), tag + _dt.timedelta(days=1)
+    ist_heute = tag == kalenderblatt.heute()
+    teile = []
+    for nr, f in enumerate(fragen, 1):
+        zusatz = f'<p class="qzu">{esc(f["zusatz"])}</p>' if f.get("zusatz") else ""
+        zitat = f'<blockquote>„{esc(f["zitat"])}“</blockquote>' if f.get("zitat") else ""
+        knoepfe = "".join(f'<button type="button">{esc(a)}</button>' for a in f["antworten"])
+        mehr = f' <a href="{esc(f["link"])}" rel="noopener">Wikipedia</a>' if f.get("link") else ""
+        teile.append(f'<div class="qfrage" data-richtig="{int(f["richtig"])}"><p class="qnr">Frage {nr} von {len(fragen)}</p>'
+                     f'<h3>{esc(f["frage"])}</h3>{zusatz}{zitat}<div class="qopt">{knoepfe}</div>'
+                     f'<p class="qerk" hidden>{esc(f["erklaerung"])}{mehr}</p></div>')
+    teilen = _teilen_html(_quiz_pfad(P, tag), "", "quiz")
+    ende = (f'<div class="qende" hidden><p></p>{teilen}<br>'
+            f'<a class="mehr" href="{_quiz_pfad(P, davor)}">Quiz zum {esc(kalenderblatt.tag_text(davor))}</a>'
+            f'<a class="mehr" href="{_kalender_pfad(P, tag)}">Kalenderblatt zum {esc(datum)}</a></div>')
+    quiz_html = (f'<div class="quiz" data-ja="Richtig." data-nein="Leider nein." data-ergebnis="Du hast {{p}} von {{n}} richtig."'
+                 f' data-teiltext="Tagesquiz von Persona AI News zum {esc(datum)}: Ich habe {{p}} von {{n}} richtig. Und du?">'
+                 + "".join(teile) + ende + "</div>") if fragen else '<div class="empty">Das Quiz für diesen Tag wird gerade zusammengestellt.</div>'
+    inner = (f'<div class="kalkopf"><h1>Tagesquiz: {esc(datum)}</h1>'
+             f'<p>{len(fragen)} Fragen zu Geburtstagen, Todestagen und klugen Sätzen{", jeden Tag neu" if ist_heute else ""}. Antippen genügt.</p></div>'
+             f'<div class="kalnav"><a href="{_quiz_pfad(P, davor)}">← {esc(kalenderblatt.tag_text(davor))}</a>'
+             + ("" if ist_heute else f'<a href="{P}/quiz">Heute</a>')
+             + f'<a href="{_quiz_pfad(P, danach)}">{esc(kalenderblatt.tag_text(danach))} →</a></div>'
+             + quiz_html + _pitch_html(P))
+    kanon = f"{base}/quiz" if heute_seite else f"{base}/quiz/{kalenderblatt.adresse(tag)}"
+    head = f'<link rel="canonical" href="{kanon}"><script>window.__post="quiz";</script>'
+    return _news_shell(request, f"Tagesquiz zum {datum}: {len(fragen)} Fragen · {site['name']}", inner, head_extra=head, active="quiz",
+                       desc=f"Wer wurde am {datum} geboren, wer ist gestorben, und von wem stammt der Satz? Das Tagesquiz mit {len(fragen)} Fragen.")
+
+@app.get("/news/quiz")
+@app.get("/news/quiz/")
+def news_quiz(request: Request):
+    import kalenderblatt
+    return _quiz_seite(request, kalenderblatt.heute(), heute_seite=True)
+
+@app.get("/news/quiz/{tag}")
+def news_quiz_tag(tag: str, request: Request):
+    import kalenderblatt
+    d = kalenderblatt.aus_adresse(tag)
+    if not d:
+        raise HTTPException(404, "Not found.")
+    return _quiz_seite(request, d)
 
 @app.get("/news/kalender")
 @app.get("/news/kalender/")
@@ -1307,7 +1419,7 @@ def news_page(request: Request):
     # Startseite; aeltere Beitraege mit vier Absaetzen bleiben Karten mit Teaser
     inner += _lead_html(heute[0], counts, P)
     if kalender:
-        inner += _gedenktage_html(P) + _witz_html(P)
+        inner += _gedenktage_html(P) + _witz_html(P) + _quiz_teaser_html(P)
     rest = heute[1:25]   # Dreitakt: bis zu 15 Beitraege am Tag, alle mit Text
     inner += "".join(_lead_html(e, counts, P) for e in rest if _ist_kurz(e))
     karten = [e for e in rest if not _ist_kurz(e)]
@@ -1863,8 +1975,9 @@ def _kalender_urls(base: str) -> list:
     if _LANG.get() != "de":
         return []
     import kalenderblatt
-    return [(f"{base}/kalender", kalenderblatt.heute().isoformat())] \
-        + [(f"{base}/kalender/{kalenderblatt.adresse(t)}", "") for t in kalenderblatt.alle_tage()]
+    return [(f"{base}/kalender", kalenderblatt.heute().isoformat()), (f"{base}/quiz", kalenderblatt.heute().isoformat())] \
+        + [(f"{base}/kalender/{kalenderblatt.adresse(t)}", "") for t in kalenderblatt.alle_tage()] \
+        + [(f"{base}/quiz/{kalenderblatt.adresse(t)}", "") for t in kalenderblatt.alle_tage()]
 
 @app.get("/news/sitemap.xml")
 def news_sitemap(request: Request):

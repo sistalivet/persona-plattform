@@ -34,9 +34,10 @@ from .kern import (
 # IP+Browser+Geheimnis (nicht rueckrechenbar, wechselt taeglich), keine Rohdaten.
 METRICS_DB = DATA / "metrics.db"
 
-_EVENT_KINDS = ("view", "seen", "play", "progress", "react", "share")
-# Seiten, die keine Beiträge sind und trotzdem gezählt werden (29.11.2026: das Kalenderblatt dazu)
-_SEITEN = ("index", "kalender")
+_EVENT_KINDS = ("view", "seen", "play", "progress", "react", "share", "quiz")
+# Seiten, die keine Beiträge sind und trotzdem gezählt werden (29.11.2026: Kalenderblatt und Tagesquiz dazu).
+# Die Art "quiz" meldet ein zu Ende gespieltes Quiz, der Wert ist die Zahl der richtigen Antworten.
+_SEITEN = ("index", "kalender", "quiz")
 # Wege des Teilens (29.11.2026): Teilen-Dialog des Geräts, WhatsApp, kopierter Link
 _SHARES = ("geraet", "whatsapp", "link")
 
@@ -140,7 +141,8 @@ def metrics_event(req: EventReq, request: Request):
     value = req.value.strip()[:20]
     if (req.kind == "react" and value not in _REACTIONS) or \
        (req.kind == "progress" and value not in _PROGRESS) or \
-       (req.kind == "share" and value not in _SHARES):
+       (req.kind == "share" and value not in _SHARES) or \
+       (req.kind == "quiz" and not (value.isdigit() and int(value) <= 20)):
         raise HTTPException(400, "Invalid.")
     # Kennung = utm_source, Format "plattform-konto" (z. B. facebook-hauptseite); Plattform = Teil vor dem ersten "-".
     # Ohne utm_source setzt die Seite seit dem 29.11.2026 die Herkunft aus dem Verweis des Browsers ein
@@ -207,7 +209,7 @@ def goals(request: Request, weeks: int = 6):
             w["visits"] += uniq
             w["views"] += n
             sources[source or "direkt"] = sources.get(source or "direkt", 0) + uniq
-        if post in _SEITEN or kind == "share":      # Seiten ohne Beitrag und das Teilen zählen nicht je Beitrag
+        if post in _SEITEN or kind in ("share", "quiz"):      # Seiten ohne Beitrag, Teilen und Quiz zählen nicht je Beitrag
             continue
         p = posts.setdefault(post, {"id": post, "seen": 0, "plays": 0, "p50": 0, "p100": 0,
                                     "neu": 0, "mut": 0, "teilen": 0})

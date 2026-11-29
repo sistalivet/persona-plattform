@@ -59,13 +59,16 @@ def zusammenfassen(rows, posts: dict) -> dict:
          "en": {"views": 0, "besucher": set(), "plays": 0, "p100": 0, "react": 0}}
     top: dict = {}
     quellen: dict = {}
-    kalender = geteilt = 0
+    kalender = geteilt = gespielt = punkte = 0
     for day, kind, value, post, source, n, uniq in rows:
-        seite = post in ("index", "kalender")          # Seiten ohne Beitrag: Startseite und Kalenderblatt
+        seite = post in ("index", "kalender", "quiz")  # Seiten ohne Beitrag: Startseite, Kalenderblatt, Tagesquiz
         sprache = "de" if seite else posts.get(post, ("", "de"))[1]
         e = z["en" if sprache == "en" else "de"]
         if kind == "share":
             geteilt += n
+        if kind == "quiz":                             # ein zu Ende gespieltes Quiz, der Wert ist die Punktzahl
+            gespielt += n
+            punkte += n * int(value or 0)
         if kind == "view":
             e["views"] += n
             e["besucher"].add((day, post, uniq))   # Besucher sind Tages-Hashes; Summe der Gruppen als Naeherung
@@ -83,7 +86,8 @@ def zusammenfassen(rows, posts: dict) -> dict:
     for e in z.values():
         e["besucher"] = sum(u for _, _, u in e["besucher"])
     return {"ausgaben": z, "top": sorted(top.items(), key=lambda x: -x[1])[:3],
-            "quellen": sorted(quellen.items(), key=lambda x: -x[1])[:6], "kalender": kalender, "geteilt": geteilt}
+            "quellen": sorted(quellen.items(), key=lambda x: -x[1])[:6], "kalender": kalender, "geteilt": geteilt,
+            "gespielt": gespielt, "schnitt": round(punkte / gespielt, 1) if gespielt else 0}
 
 
 def _zeile(name: str, e: dict) -> str:
@@ -111,8 +115,10 @@ def bericht(tag: dt.date) -> str:
             lines.append(f"  {n} · <a href=\"{SEITE}{pfad}\">{esc(titel[:70])}</a>")
     if gestern["quellen"] and any(q != "direkt" for q, _ in gestern["quellen"]):
         lines.append("Herkunft: " + ", ".join(f"{esc(q)} {n}" for q, n in gestern["quellen"][:3]))
-    if gestern["kalender"] or gestern["geteilt"]:
-        lines.append(f"Kalenderblatt: {gestern['kalender']} Aufrufe · Geteilt: {gestern['geteilt']} mal")
+    if gestern["kalender"] or gestern["geteilt"] or gestern["gespielt"]:
+        lines.append(f"Kalenderblatt: {gestern['kalender']} Aufrufe · Geteilt: {gestern['geteilt']} mal"
+                     + (f" · Quiz: {gestern['gespielt']} mal zu Ende gespielt, im Mittel {gestern['schnitt']} richtig"
+                        if gestern["gespielt"] else ""))
     w = woche["ausgaben"]
     lines.append(f"<i>7 Tage: {w['de']['views'] + w['en']['views']} Aufrufe, "
                  f"{w['de']['besucher'] + w['en']['besucher']} Besucher, {w['de']['plays'] + w['en']['plays']} Videostarts; "
